@@ -1436,6 +1436,7 @@
                 <p style="font-size: 0.85rem; color: #aaa;">かかった じかん</p>
                 <p class="rpg-problem" id="clear-time-display" style="color: #55ff55; margin-top: 2px;">0びょう</p>
                 <p id="clear-time-record-message" style="font-size: 0.95rem; color: #ffcc00; margin-top: 6px; font-weight: bold; min-height: 1.3em;"></p>
+                <p id="unlock-notice" style="font-size: 0.95rem; color: #8ef; margin-top: 4px; font-weight: bold; line-height: 1.5; display: none;"></p>
                 <p style="font-size: 1.05rem; color: #ff88ff; margin-top: 6px; font-weight: bold;" id="earned-exp-display">けいけんち +0 EXPを ゲット！</p>
             </div>
             <button class="retro-btn primary" onclick="returnFromComplete()">もどる</button>
@@ -1839,6 +1840,60 @@
         if (!saveData.ranmoonRecord || typeof saveData.ranmoonRecord !== 'object') saveData.ranmoonRecord = {};
         if (!Array.isArray(saveData.ranmoonRecord.recentTimes)) saveData.ranmoonRecord.recentTimes = [];
 
+        // ===== しんこうデータの ほしゅう (クリアしたのに次が ひらかない 対策) =====
+        // 「クリアした」というしょうこ(クリア回数・ベストタイム・ひらいた次のだん)があるのに、
+        // ひらく条件のデータだけが ぬけている/型がちがう場合に、ひらく側へそろえる。
+        // しょうこがないものは ひらかない。何度よばれても結果は同じ。
+        function repairProgressData() {
+            let changed = false;
+            const normList = (key) => {
+                const before = Array.isArray(saveData[key]) ? saveData[key] : [];
+                const after = Array.from(new Set(before.map(Number).filter(n => Number.isFinite(n))));
+                if (!Array.isArray(saveData[key]) || after.length !== before.length || after.some((n, i) => n !== before[i])) {
+                    saveData[key] = after;
+                    changed = true;
+                }
+            };
+            ['unlockedStages', 'clearedStages', 'clearedNextLevels', 'senninClearedLevels'].forEach(normList);
+            const cnt = (obj, k) => Number(obj && obj[k]) > 0;
+            const has = (key, n) => saveData[key].includes(n);
+            const add = (key, n) => { if (!has(key, n)) { saveData[key].push(n); changed = true; } };
+
+            // 通常のだん: 「どこまでクリアしたか」を、しょうこの いちばん先のだんで決める。
+            // (だんは じゅんばんに ひらくので、先のだんが ひらいていれば、そのまえは ぜんぶクリアずみ)
+            let topStageIdx = -1;
+            STAGE_ORDER.forEach((s, i) => {
+                const evidence = has('clearedStages', s) || cnt(saveData.stageClearCounts, s) || cnt(saveData.reverseClearCounts, s) || cnt(saveData.randomClearCounts, s)
+                    || Number.isFinite(Number(saveData.stageBestTimes && saveData.stageBestTimes[s]));
+                if (evidence) topStageIdx = Math.max(topStageIdx, i);
+                if (has('unlockedStages', s) && i > 0) topStageIdx = Math.max(topStageIdx, i - 1);
+            });
+            for (let i = 0; i <= topStageIdx; i++) {
+                add('clearedStages', STAGE_ORDER[i]);
+                add('unlockedStages', STAGE_ORDER[i]);
+            }
+            if (topStageIdx >= 0 && topStageIdx < STAGE_ORDER.length - 1) add('unlockedStages', STAGE_ORDER[topStageIdx + 1]);
+            // まおうじょう: Lv.Nクリアのしょうこ → Lv.1〜Nがクリアずみ
+            let topCastle = 0;
+            for (let lv = 1; lv <= 10; lv++) {
+                if (has('clearedNextLevels', lv) || cnt(saveData.nextWorldClearCounts, lv)
+                    || Number.isFinite(Number(saveData.nextWorldBestTimes && saveData.nextWorldBestTimes[lv]))) topCastle = lv;
+            }
+            for (let lv = 1; lv <= topCastle; lv++) add('clearedNextLevels', lv);
+            // 九九仙人: 同じ考え方
+            let topSennin = 0;
+            for (let lv = 1; lv <= 10; lv++) {
+                if (has('senninClearedLevels', lv) || cnt(saveData.senninClearCounts, lv)) topSennin = lv;
+            }
+            for (let lv = 1; lv <= topSennin; lv++) add('senninClearedLevels', lv);
+
+            if (changed) {
+                try { localStorage.setItem('kuku_save_data', JSON.stringify(saveData)); } catch (e) {}
+            }
+            return changed;
+        }
+        repairProgressData();
+
         let currentStage = 1;
         let isReverseMode = false;
         let isRandomMode = false;
@@ -2039,6 +2094,7 @@
                 const countText = isCleared ? ` (${clearCount}回クリア)` : " (0回クリア)";
                 btn.textContent = STAGE_NAMES[stageNum] + (isUnlocked ? `${clearMark}${countText}` : " [🔒]");
                 if (isUnlocked) btn.onclick = () => startBattle(stageNum, false, false, false);
+                btn.dataset.unlockKey = `stage-${stageNum}`;
                 container.appendChild(btn);
 
                 if (isCleared) {
@@ -2050,6 +2106,7 @@
                         ? `↔️ ${stageNum}のだん さかさま ★ (${reverseCount}回クリア)`
                         : `↔️ ${stageNum}のだん さかさま`;
                     reverseBtn.onclick = () => startBattle(stageNum, false, false, true);
+                    reverseBtn.dataset.unlockKey = `rev-${stageNum}`;
                     container.appendChild(reverseBtn);
 
                     if (reverseCleared) {
@@ -2060,6 +2117,7 @@
                             ? `🎲 ${stageNum}のだん ランダム ★ (${randomCount}回クリア)`
                             : `🎲 ${stageNum}のだん ランダム`;
                         randomBtn.onclick = () => startBattle(stageNum, true, false, false);
+                        randomBtn.dataset.unlockKey = `rand-${stageNum}`;
                         container.appendChild(randomBtn);
                     } else {
                         const lockedRandomBtn = document.createElement('div');
@@ -2078,8 +2136,10 @@
                 if (allRandomCleared) showNextWorldSelect();
                 else alert("すべての だんの ランダム問題を クリアすると、まおうじょうへの とびらが ひらくよ！");
             };
+            nextAreaBtn.dataset.unlockKey = 'castle-entry';
             container.appendChild(nextAreaBtn);
             switchScreen('stage-select-screen');
+            applyUnlockHighlight('stage-list-container');
         }
 
         function showNextWorldSelect() {
@@ -2110,6 +2170,7 @@
                 } else {
                     btn.onclick = () => alert("前のレベルを クリアすると ちょうせん できるよ！");
                 }
+                btn.dataset.unlockKey = `castle-${lvl}`;
                 container.appendChild(btn);
             }
 
@@ -2119,10 +2180,12 @@
                 senninBtn.className = 'stage-item next-world';
                 senninBtn.textContent = "🧙 九九仙人しゅぎょうの たびへ 出る";
                 senninBtn.onclick = () => showSenninSelect();
+                senninBtn.dataset.unlockKey = 'sennin-entry';
                 container.appendChild(senninBtn);
             }
 
             switchScreen('next-world-select-screen');
+            applyUnlockHighlight('next-world-list-container');
         }
 
         function getNextWorldProblemCount(lvl) {
@@ -2159,6 +2222,10 @@
         // ランダムモード: 40びょういないに ぜんぶ こたえる
         const RANDOM_MODE_TIME_LIMIT = 40;
         let battleTimeoutPending = false;
+        let clearRecordedThisBattle = false;
+        let lastUnlockMessage = '';
+        let pendingUnlockKey = null;
+        let secondAudioFallbackMs = 6000;
 
         function getNextWorldTimeLimit(lvl) {
             return NEXT_WORLD_TIME_LIMITS[lvl] || 90;
@@ -2167,6 +2234,8 @@
         function startNextWorldBattle(lvl) {
             clearBattleTimer();
             battleTimeoutPending = false;
+            clearRecordedThisBattle = false;
+            lastUnlockMessage = '';
             if (saveData.hp <= 0) {
                 showGameOverScreen();
                 return;
@@ -2203,6 +2272,8 @@
         function startBattle(stageNum, randomMode, nextWorld = false, reverseMode = false) {
             clearBattleTimer();
             battleTimeoutPending = false;
+            clearRecordedThisBattle = false;
+            lastUnlockMessage = '';
             // 冒険を始めた日時を保存。トップページで「前回の冒険」として表示します。
             saveData.lastAdventureAt = new Date().toISOString();
             localStorage.setItem('kuku_save_data', JSON.stringify(saveData));
@@ -2375,9 +2446,25 @@
             const audioPath = `audio/${prob.a}-${prob.b}_2.wav`;
             if (currentAudio) { currentAudio.pause(); }
             currentAudio = new Audio(audioPath);
-            currentAudio.play().then(() => {
-                currentAudio.onended = () => { if (callback) callback(); };
-            }).catch(e => { if (callback) callback(); });
+            // 読み上げが とちゅうで止まっても(おとが出ない・中断など)、かならず つぎへ進む。
+            // callback は1回だけ呼ぶ。
+            let finished = false;
+            let fallbackTimer = null;
+            const finish = () => {
+                if (finished) return;
+                finished = true;
+                if (fallbackTimer) clearTimeout(fallbackTimer);
+                if (callback) callback();
+            };
+            fallbackTimer = setTimeout(finish, secondAudioFallbackMs);
+            currentAudio.onended = finish;
+            currentAudio.onerror = finish;
+            try {
+                const playPromise = currentAudio.play();
+                if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => finish());
+            } catch (e) {
+                finish();
+            }
         }
 
         function inputNumber(num) {
@@ -2413,6 +2500,11 @@
 
                     const monsterEl = document.getElementById('monster-emoji');
                     monsterEl.classList.add('hit');
+
+                    // さいごの1問に正かいした しゅんかんに、クリアを きろくする。
+                    // (読み上げやファンファーレの とちゅうで やめても、クリアが きえないように)
+                    const totalNowForClear = isNextWorldMode ? getNextWorldProblemCount(currentNextLevel) : 9;
+                    if (currentMultiplierIndex + 1 >= totalNowForClear) recordClearOnce();
 
                     playSecondAudio(() => {
                         currentMultiplierIndex++;
@@ -2511,6 +2603,79 @@
             switchScreen('profile-screen');
         }
 
+        // クリアの きろく(クリア回数・クリアずみ・次のだんの かいほう)。1回のバトルで1回だけ。
+        function recordClearOnce() {
+            if (clearRecordedThisBattle) return;
+            clearRecordedThisBattle = true;
+            const msgs = [];
+            if (isNextWorldMode) {
+                const firstTime = !saveData.clearedNextLevels.includes(currentNextLevel);
+                if (firstTime) saveData.clearedNextLevels.push(currentNextLevel);
+                saveData.nextWorldClearCounts[currentNextLevel] = (Number(saveData.nextWorldClearCounts[currentNextLevel]) || 0) + 1;
+                if (firstTime) {
+                    if (currentNextLevel < 10) {
+                        msgs.push(`🔓 まおうじょう Lv.${currentNextLevel + 1} が ひらいたよ！`);
+                        pendingUnlockKey = `castle-${currentNextLevel + 1}`;
+                    } else {
+                        msgs.push('🔓 「九九仙人しゅぎょうの たび」が ひらいたよ！');
+                        msgs.push('(まおうじょうの いちばん したに あるよ)');
+                        pendingUnlockKey = 'sennin-entry';
+                    }
+                }
+            } else if (isRandomMode) {
+                const hadAllRandom = STAGE_ORDER.every(s => (saveData.randomClearCounts[s] || 0) > 0);
+                const firstTime = !((saveData.randomClearCounts[currentStage] || 0) > 0);
+                saveData.randomClearCounts[currentStage] = (saveData.randomClearCounts[currentStage] || 0) + 1;
+                if (!hadAllRandom && STAGE_ORDER.every(s => (saveData.randomClearCounts[s] || 0) > 0)) {
+                    msgs.push('🔓 「まおうじょう」の とびらが ひらいたよ！');
+                    msgs.push('(だんの いちばん したに あるよ)');
+                    pendingUnlockKey = 'castle-entry';
+                }
+            } else if (isReverseMode) {
+                const firstTime = !((saveData.reverseClearCounts[currentStage] || 0) > 0);
+                saveData.reverseClearCounts[currentStage] = (saveData.reverseClearCounts[currentStage] || 0) + 1;
+                if (firstTime) {
+                    msgs.push(`🔓 「${currentStage}のだん ランダム」が ひらいたよ！`);
+                    pendingUnlockKey = `rand-${currentStage}`;
+                }
+            } else {
+                const firstTime = !saveData.clearedStages.includes(currentStage);
+                if (firstTime) saveData.clearedStages.push(currentStage);
+                saveData.stageClearCounts[currentStage] = (Number(saveData.stageClearCounts[currentStage]) || 0) + 1;
+                const currentIdx = STAGE_ORDER.indexOf(currentStage);
+                if (currentIdx < STAGE_ORDER.length - 1) {
+                    const nextStageNum = STAGE_ORDER[currentIdx + 1];
+                    if (!saveData.unlockedStages.includes(nextStageNum)) {
+                        saveData.unlockedStages.push(nextStageNum);
+                        msgs.push(`🔓 「${nextStageNum}のだん」が ひらいたよ！`);
+                    }
+                }
+                if (firstTime) {
+                    msgs.push(`🔓 「${currentStage}のだん さかさま」が ひらいたよ！`);
+                    pendingUnlockKey = `rev-${currentStage}`;
+                }
+            }
+            lastUnlockMessage = msgs.join('\n');
+            saveData.hp = currentBattleHp;
+            localStorage.setItem('kuku_save_data', JSON.stringify(saveData));
+            updatePersistentStatus();
+        }
+
+        // 解放されたものを、リストの中で見つけやすくする(NEW! と その位置までスクロール)
+        function applyUnlockHighlight(containerId) {
+            const key = pendingUnlockKey;
+            if (!key) return;
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            const el = Array.from(container.children).find(c => c.dataset && c.dataset.unlockKey === key);
+            if (!el) return;
+            pendingUnlockKey = null;
+            if (!/NEW!/.test(el.textContent)) el.textContent += ' NEW!';
+            const cRect = container.getBoundingClientRect();
+            const eRect = el.getBoundingClientRect();
+            container.scrollTop += (eRect.top - cRect.top) - (cRect.height / 2) + (eRect.height / 2);
+        }
+
         function completeStage() {
             clearBattleTimer();
             battleTimeoutPending = false;
@@ -2548,23 +2713,12 @@
                 bestStore[bestKey] = elapsedTime;
             }
 
-            if (isNextWorldMode) {
-                if (!saveData.clearedNextLevels.includes(currentNextLevel)) saveData.clearedNextLevels.push(currentNextLevel);
-                saveData.nextWorldClearCounts[currentNextLevel] = (Number(saveData.nextWorldClearCounts[currentNextLevel]) || 0) + 1;
-            } else if (isRandomMode) {
-                if (!saveData.randomClearCounts) saveData.randomClearCounts = {};
-                saveData.randomClearCounts[currentStage] = (saveData.randomClearCounts[currentStage] || 0) + 1;
-            } else if (isReverseMode) {
-                if (!saveData.reverseClearCounts) saveData.reverseClearCounts = {};
-                saveData.reverseClearCounts[currentStage] = (saveData.reverseClearCounts[currentStage] || 0) + 1;
-            } else {
-                if (!saveData.clearedStages.includes(currentStage)) saveData.clearedStages.push(currentStage);
-                saveData.stageClearCounts[currentStage] = (Number(saveData.stageClearCounts[currentStage]) || 0) + 1;
-                const currentIdx = STAGE_ORDER.indexOf(currentStage);
-                if (currentIdx < STAGE_ORDER.length - 1) {
-                    const nextStageNum = STAGE_ORDER[currentIdx + 1];
-                    if (!saveData.unlockedStages.includes(nextStageNum)) saveData.unlockedStages.push(nextStageNum);
-                }
+            // クリアのきろくは、さいごの正かいの時点で すんでいる (まだなら ここで行う)
+            recordClearOnce();
+            const unlockNoticeEl = document.getElementById('unlock-notice');
+            if (unlockNoticeEl) {
+                unlockNoticeEl.innerHTML = lastUnlockMessage ? lastUnlockMessage.split('\n').join('<br>') : '';
+                unlockNoticeEl.style.display = lastUnlockMessage ? 'block' : 'none';
             }
             saveData.hp = currentBattleHp;
             localStorage.setItem('kuku_save_data', JSON.stringify(saveData));
