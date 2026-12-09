@@ -138,6 +138,7 @@ h1{margin:0;font-size:1.5rem;letter-spacing:.04em}.sub{margin:2px 0 0;font-size:
 .kmEq .box{display:inline-block;min-width:1.5em;height:1.5em;line-height:1.5em;border:4px dashed var(--sky);border-radius:12px;color:var(--mint)}
 .kmEq.ok{color:var(--mint);animation:pop .45s cubic-bezier(.2,1.6,.4,1)}.kmEq.ng{animation:shake .4s}
 .mode:disabled{opacity:.55;filter:grayscale(.6)}
+.newsBtn{display:block;width:100%;margin:12px 0 0;padding:14px;border-radius:20px;background:linear-gradient(135deg,#FFE680,#FFB347);color:var(--ink);font-weight:900;font-size:1.05rem;text-align:center;box-shadow:0 5px 0 #E0912A;animation:pulse 1.8s ease-in-out infinite}
 </style></head>
 <body><div id="app">
 <canvas id="fx"></canvas><div id="toast"></div>
@@ -147,7 +148,7 @@ h1{margin:0;font-size:1.5rem;letter-spacing:.04em}.sub{margin:2px 0 0;font-size:
     <div><h1>九九とっくんのへや</h1><p class="sub"><span id="nm">ゆうしゃ</span>さん、きょうも がんばろう！</p></div></div>
   <div class="chipR"><span class="sub">九九を ひたすら とっくん！</span><span class="coin">🪙 <span id="coin">0</span></span></div>
   <div class="card" style="margin-top:10px"><div class="lv"><span id="lvT">Lv.1</span><span id="expT">0 / 20</span></div><div class="bar"><div id="expB"></div></div></div>
-  <button class="kmBtn" id="kmHome" style="display:none" onclick="openKimari()"></button><div class="special" id="spHome" style="margin:12px 0 0"></div><button class="start" id="startBtn" onclick="show('dan')">きょうの しゅぎょうを はじめる<small id="startSub"></small></button>
+  <button class="newsBtn" id="newsHome" style="display:none" onclick="openNews()"></button><button class="kmBtn" id="kmHome" style="display:none" onclick="openKimari()"></button><div class="special" id="spHome" style="margin:12px 0 0"></div><button class="start" id="startBtn" onclick="show('dan')">きょうの しゅぎょうを はじめる<small id="startSub"></small></button>
   <div class="card" id="qpanel" style="margin-top:0"></div>
   <div class="two"><button style="background:var(--mint)" onclick="openShop()">🛍️ ショップ</button><button style="background:var(--sky)" onclick="openRoom()">🏠 じぶんのへや</button></div>
   
@@ -170,7 +171,7 @@ h1{margin:0;font-size:1.5rem;letter-spacing:.04em}.sub{margin:2px 0 0;font-size:
 <section id="mt" class="screen"><div class="top"><button class="back" onclick="quit()">◀ やめる</button></div>
   <div class="card q"><div class="kana">しきと こたえを むすぼう</div></div><div class="cols"><div id="ml"></div><div id="mr"></div></div></section>
 <section id="kimenu" class="screen"><div class="top"><button class="back" onclick="goHome()">◀ もどる</button></div>
-  <div class="special" style="margin-top:12px">⏰ きかんげんてい！<br>九九の きまりを りかいしよう<br><small id="kmUrge"></small></div><div id="kmCards"></div></section>
+  <div class="special" style="margin-top:12px">📘 九九の きまりを りかいしよう<br><small id="kmUrge"></small></div><div id="kmCards"></div></section>
 <section id="kimari" class="screen"><div class="top"><button class="back" onclick="kmQuit()">◀ やめる</button><div class="dots" id="kmDots"></div></div>
   <div class="card q"><div class="kana" id="kmRule" style="font-size:1.05rem;line-height:1.5"></div><div class="kmEq" id="kmEq"></div><div class="kana" id="kmFb" style="min-height:1.8em;color:var(--org)"></div></div>
   <div class="pad" id="kmPad"></div></section>
@@ -302,7 +303,7 @@ if(!Array.isArray(S.unlockedStages)||!S.unlockedStages.includes(1))S.unlockedSta
 if(!Array.isArray(S.clearedStages))S.clearedStages=[];
 S.coins=Number(S.coins)||0;if(!S.owned||typeof S.owned!=='object')S.owned={};if(!S.room||typeof S.room!=='object')S.room={};if(!Array.isArray(S.room.items))S.room.items=[];S.room.wall=S.room.wall|0;S.room.floor=S.room.floor|0;S.room.n=S.room.n|0;
 if(!S.themes||typeof S.themes!=='object')S.themes={};['wall','floor'].forEach(k=>{if(!Array.isArray(S.themes[k]))S.themes[k]=[0];if(!S.themes[k].includes(S.room[k]))S.themes[k].push(S.room[k])});
-if(!S.perfect||typeof S.perfect!=='object')S.perfect={};if(!S.bonus||typeof S.bonus!=='object')S.bonus={};if(!Array.isArray(S.paints))S.paints=[];if(!S.dayPerfect||typeof S.dayPerfect!=='object')S.dayPerfect={};S.dayPerfect=Object.assign({date:'',m:{},c:{}},S.dayPerfect);
+if(!S.perfect||typeof S.perfect!=='object')S.perfect={};if(!S.bonus||typeof S.bonus!=='object')S.bonus={};if(!Array.isArray(S.paints))S.paints=[];if(!Array.isArray(S.seenNews))S.seenNews=[];if(!S.dayPerfect||typeof S.dayPerfect!=='object')S.dayPerfect={};S.dayPerfect=Object.assign({date:'',m:{},c:{}},S.dayPerfect);
 if(!S.kimari||typeof S.kimari!=='object')S.kimari={};S.kimari=Object.assign({k1:0,k2:0,date:'',n:0,ms:{}},S.kimari);if(!S.daily||typeof S.daily!=='object')S.daily={};S.daily=Object.assign({date:'',p:{},c:{},all:0,streak:0,lastAll:''},S.daily);
 const IMG='https://mrs-shrimp.github.io/kuku-quest/';
 const AV=[['girl-1','ククリン（しんまいゆうしゃのすがた）',1],['boy-1','ククル（しんまいゆうしゃのすがた）',1],['girl-2','ククリン（かけだしゆうしゃのすがた）',5],['boy-2','ククル（かけだしゆうしゃのすがた）',5],['girl-3','ククリン（たびするゆうしゃのすがた）',8],['boy-3','ククル（たびするゆうしゃのすがた）',8],['girl-4','ククリン（せいちょうしたゆうしゃのすがた）',11],['boy-4','ククル（せいちょうしたゆうしゃのすがた）',11],['girl-5','ククリン（たたかうゆうしゃのすがた）',14],['boy-5','ククル（たたかうゆうしゃのすがた）',14],['girl-6','ククリン（まほうせんしのすがた）',16],['boy-6','ククル（まほうせんしのすがた）',16],['girl-7','ククリン（きらめきのまほうせんしのすがた）',18],['boy-7','ククル（きらめきのまほうせんしのすがた）',18],['girl-8','ククリン（でんせつのまほうせんしのすがた）',20],['boy-8','ククル（でんせつのまほうせんしのすがた）',20]].map(a=>({path:'image/'+a[0]+'.png',name:a[1],minLevel:a[2]}));
@@ -334,7 +335,7 @@ const MODES=[['🎴','じゅんばん','1から9まで じゅんに','seq'],['�
 function render(){
   $('nm').textContent=S.playerName;$('lvT').textContent='Lv.'+S.level;$('expT').textContent=S.exp+' / '+need(S.level);
   $('expB').style.width=Math.min(100,S.exp/need(S.level)*100)+'%';$('coin').textContent=S.coins;
-  $('startSub').textContent='だんを えらぼう';$('spHome').innerHTML=Object.keys(SPECIAL).map(n=>spText(n)).join('<br>');$('spHome').style.display=Object.keys(SPECIAL).length?'':'none';kmRender();renderQuests();renderDan();$('pickT').textContent=STAGE+'のだん';if(formUp){formUp=false;setTimeout(()=>toast('✨ すがたが かわったよ！\nじぶんのへやで みてみよう'),700)}
+  $('startSub').textContent='だんを えらぼう';$('spHome').innerHTML=Object.keys(SPECIAL).map(n=>spText(n)).join('<br>');$('spHome').style.display=Object.keys(SPECIAL).length?'':'none';kmRender();{const nb=$('newsHome'),un=!S.seenNews.includes(SHOPNEWS.id);nb.style.display=un?'':'none';nb.textContent=SHOPNEWS.text}renderQuests();renderDan();$('pickT').textContent=STAGE+'のだん';if(formUp){formUp=false;setTimeout(()=>toast('✨ すがたが かわったよ！\nじぶんのへやで みてみよう'),700)}
   $('modes').innerHTML=MODES.map((m,i)=>`<button class="mode m${i%3}" onclick="go('${m[3]}')"><span>${m[0]}</span><div>${m[1]}<small>${m[2]}</small></div></button>`).join('');
   $('bc').textContent=S.bestCombo;$('tc').textContent=S.totalCorrect;
 }
@@ -388,8 +389,8 @@ function finish(){if(fin)return;fin=true;clearInterval(tInt);if(audio)audio.paus
   else if(first)setTimeout(()=>toast('⭐ '+STAGE+'のだん クリア！'),700)}
 function leave(){quit()}
 /* きかんげんてい！九九のきまり */
-const KM={from:'2026-12-01',to:'2026-12-01'},KMS=[[3,30],[5,60],[10,150],[20,400]];
-const kmActive=()=>{const t=ymd(0);return /[?&]kimari=1/.test(location.search)||(t>=KM.from&&t<=KM.to)};
+const KMS=[[3,30]],KMMAX=3;
+const kmActive=()=>true;
 function kmDay(){const K=S.kimari;if(K.date!==ymd(0)){K.date=ymd(0);K.n=0;K.ms={}}}
 const KM1=[[3,5],[5,7],[6,9],[8,6]],KM2=[[3,7,'a'],[4,9,'b'],[6,8,'a'],[5,7,'b']];
 const KMRULE={1:'きまり①　かける数が 1ふえると、答えは かけられる数だけ ふえる。',2:'きまり②　かけられる数と かける数を 入れかえて 計算しても、答えは 同じに なる。',3:'どっちの きまりかな？　□に 入る数を 考えよう。'};
@@ -400,16 +401,17 @@ function kmProb(t,a,b,v){
   return{t,ans:b,pre:`${a}×${b}＝`,post:`×${a}`,hint:'入れかえても 答えは 同じだよ',full:`${a}×${b}＝${b}×${a}`}}
 function kmGen3(){const ts=shuf([1,1,2,2,Math.random()<.5?1:2]);return ts.map(t=>{if(t==1)return kmProb(1,2+Math.floor(Math.random()*8),3+Math.floor(Math.random()*7));
   let a,b;do{a=2+Math.floor(Math.random()*8);b=2+Math.floor(Math.random()*8)}while(a==b);return kmProb(2,a,b,Math.random()<.5?'a':'b')})}
-function kmRender(){const b=$('kmHome');if(!b)return;if(kmActive()){b.style.display='';b.innerHTML='⏰ きかんげんてい！<br>九九の きまりを りかいしよう<small>🔥 今日しか できないよ！ やればやるほど コインゲット！</small>'}else b.style.display='none'}
+function kmRender(){const b=$('kmHome');if(!b)return;if(kmActive()){b.style.display='';b.innerHTML='📘 九九の きまりを りかいしよう<small>①② は 1回だけ ／ ③ は 1日3回まで！ コインゲット！</small>'}else b.style.display='none'}
 function openKimari(){if(!kmActive()){toast('きかんは おわったよ');return}kmDay();show('kimenu')}
 function renderKm(){kmDay();const K=S.kimari,nx=KMS.find(([r])=>K.n<r);
-  $('kmUrge').textContent='🔥 今日しか できないよ！ やればやるほど コインが もらえる！';
+  $('kmUrge').textContent='🎯 ③は 1日3回まで！ ノーミスで コインが いっぱい！';
   $('kmCards').innerHTML=[1,2].map(m=>`<button class="mode m${m-1}" ${K['k'+m]?'disabled':''} onclick="startKm(${m})"><span>${m==1?'①':'②'}</span><div>きまり${m==1?'①':'②'}<small>${m==1?'かける数が 1ふえると…':'かけられる数と かける数を 入れかえると…'}</small></div><b style="margin-left:auto">${K['k'+m]?'✓ クリアずみ':'1回だけ！'}</b></button>`).join('')+
-  `<button class="mode m2" onclick="startKm(3)"><span>🎯</span><div>どっちの きまりかな？<small>なんかいでも できる！ やるほど コインゲット！</small></div><b style="margin-left:auto">きょう ${K.n}かい</b></button>`+
-  `<p class="tip" style="font-size:.95rem;font-weight:800;color:#C62828">${nx?'あと '+(nx[0]-K.n)+'かい クリアで 🪙+'+nx[1]+' ボーナス！':'ボーナスは ぜんぶ ゲットずみ！ まだまだ やろう！'}</p>`}
+  `<button class="mode m2" ${K.n>=KMMAX?'disabled':''} onclick="startKm(3)"><span>🎯</span><div>どっちの きまりかな？<small>1日${KMMAX}回まで！ クリアで コインゲット！</small></div><b style="margin-left:auto">${K.n>=KMMAX?'✓ きょうは おしまい':'きょう '+K.n+'/'+KMMAX+'かい'}</b></button>`+
+  `<p class="tip" style="font-size:.95rem;font-weight:800;color:#C62828">${K.n>=KMMAX?'きょうの チャレンジは おしまい！ また あした ちょうせんしよう！':nx?'あと '+(nx[0]-K.n)+'かい クリアで 🪙+'+nx[1]+' ボーナス！':''}</p>`}
 let kq=[],ki=0,kmode=1,kmiss=0,kFirst=true,kEarn=0,kApplied=0,kInput='';
 $('kmPad').innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button onclick="kkey(${n})">${n}</button>`).join('')+`<span></span><button class="clr" onclick="kclr()">けす</button><span></span>`;
 function startKm(m){if(!kmActive()){toast('きかんは おわったよ');return}kmDay();if(m<3&&S.kimari['k'+m]){toast('これは 1回だけだよ！');return}
+  if(m==3&&S.kimari.n>=KMMAX){toast('きょうの チャレンジは おしまい！\nまた あした ちょうせんしよう');return}
   gen++;mode='kimari';fin=false;busy=false;kmode=m;ki=0;kmiss=0;kEarn=0;kApplied=0;lvUp=false;
   kq=m==1?KM1.map(([a,b])=>kmProb(1,a,b)):m==2?KM2.map(([a,b,v])=>kmProb(2,a,b,v)):kmGen3();
   $('kmDots').innerHTML=kq.map(()=>'<i></i>').join('');show('kimari');kmLoad()}
@@ -425,7 +427,7 @@ function kkey(n){const p=kq[ki];if(fin||!p||$('kmEq').classList.contains('ok'))r
   else{kmiss++;kFirst=false;S.totalAnswered++;save();sNG();$('kmEq').className='kmEq ng';$('kmFb').textContent='💡 '+p.hint;
     const g=gen;setTimeout(()=>{if(g!==gen||fin)return;kInput='';kmDraw();$('kmEq').className='kmEq'},500)}}
 function kmQuit(){gen++;fin=true;show('kimenu')}
-const kmNext=()=>{const K=S.kimari,n=KMS.find(([r])=>K.n<r);return n?'　あと '+(n[0]-K.n)+'かいで 🪙+'+n[1]+' ボーナス！':'　ぜんぶの ボーナスを ゲット！すごい！'};
+const kmNext=()=>{const K=S.kimari,n=KMS.find(([r])=>K.n<r);return n?'　あと '+(n[0]-K.n)+'かいで 🪙+'+n[1]+' ボーナス！':'　きょうの チャレンジは おしまい！ また あした！'};
 function kmFinish(){fin=true;kmDay();const K=S.kimari,perfect=kmiss==0,msgs=[];let bonus=0;
   if(kmode<3){K['k'+kmode]=1;bonus=20+(perfect?20:0)}
   else{K.n++;bonus=5+(perfect?5:0);KMS.forEach(([r,c])=>{if(K.n>=r&&!K.ms[r]){K.ms[r]=1;bonus+=c;msgs.push(r+'かい たっせい！ +'+c)}})}
@@ -433,7 +435,7 @@ function kmFinish(){fin=true;kmDay();const K=S.kimari,perfect=kmiss==0,msgs=[];l
   $('rtitle').textContent=kmode==1?'きまり① クリア！':kmode==2?'きまり② クリア！':'クリア！（きょう '+K.n+'かいめ）';
   $('rt').textContent=KMEND[kmode];$('rexp').textContent='';$('rcoin').textContent='🪙 +'+total+' コイン';
   $('rrec').textContent=(perfect?'✨ ノーミス！ ':'')+msgs.join(' ／ ')+(kmode==3?kmNext():'');
-  show('result');$('again').style.display=kmode==3?'':'none';$('again').textContent='もういちど';$('again').onclick=()=>startKm(3);
+  show('result');$('again').style.display=kmode==3&&K.n<KMMAX?'':'none';$('again').textContent='もういちど';$('again').onclick=()=>startKm(3);
   sWIN();burst(40,innerWidth/2,innerHeight*.3,['🪙','⭐','✨','🎉']);if(lvUp)setTimeout(()=>{toast('レベルアップ！ Lv.'+S.level+newForm());sUP();burst(30)},1400)}
 /* 毎日クエスト */
 const pad=n=>String(n).padStart(2,'0');
@@ -561,9 +563,12 @@ const CATS=[
 ['たからもの','🎁 プレゼント 25,💎 ほうせき 100,👑 かんむり 150,💰 おかね 60,🗝️ かぎ 30,🏆 トロフィー 120,🪙 コイン 10,💍 ゆびわ 90,🧰 どうぐばこ 30,🔮 クリスタル 80,📜 まきもの 25,⚔️ つるぎ 70,🛡️ たて 60,🏰 おしろ 250,🧞 まじん 200'],
 ['バッジ','🏅 メダル 20,🥇 1ばん 30,🥈 2ばん 25,🥉 3ばん 20,🎖️ くんしょう 40,💯 100てん 50,🔥 がんばり 30,🚀 ロケット 60,🎯 めいちゅう 35,🧠 のうみそ 45,📚 ほんのむし 30,✍️ かきとり 25,🎓 はかせ 90,🦸 ヒーロー 80,🦄 ユニコーン 100,🐲 ドラゴン 120,🦉 ふくろう 50,🦅 わし 70,🦈 サメ 80,🐅 とら 70,🦖 きょうりゅう 100,🧙 まほうつかい 90,🥷 にんじゃ 90,🤖 ロボ 70,👾 インベーダー 60,💫 きらきら 40,✨ ピカピカ 30,🌈 にじ 50,🍀 ラッキー 35,🔔 ベル 20,🛡️ まもり 55,🏹 ゆみ 55,🪄 まほうのつえ 85,🧿 おまもり 40,♾️ むげん 150,💎 ダイヤ 200,👑 おうさま 250,🌠 ながれぼし 120,🎺 ファンファーレ 60,🏁 ゴール 45'],
 ['かたち','▭ ちょうほうけい 50,◼ せいほうけい 50,◣ ちょくかくさんかっけい 50,● えん 50'],
-['ペット','🐱 ねこ 2000,🐥 ひよこ 2000,🐶 いぬ 2000,🐼 パンダ 2000,🐧 ペンギン 2000,🤖 ロボット 2000,🦄 ユニコーン 2000']];
+['ペット','🐱 ねこ 2000,🐥 ひよこ 2000,🐶 いぬ 2000,🐼 パンダ 2000,🐧 ペンギン 2000,🤖 ロボット 2000,🦄 ユニコーン 2000'],
+['きせつのもの','🎄 クリスマスツリー 1500']];
+const SEASONIMG=['tree'];
+const SHOPNEWS={id:'xmas-tree',cat:CATS.length-1,text:'🎁 ショップに 新しい 商品が ついかされたよ！（きせつのもの：クリスマスツリー）'};
 const PETIMG=['pet-cat','pet-chic','pet-dog','pet-panda','pet-penguin','pet-robot','pet-unicorn'];
-const ITEMS=[];CATS.forEach((c,ci)=>c[1].split(',').forEach((s,i)=>{const [e,n,p]=s.split(' ');ITEMS.push({id:ci+'_'+i,e,n,p:c[0]=='ペット'?+p:Math.max(10,Math.round(+p*6/5)*5),c:ci,pic:c[0]=='ペット'?'image/'+PETIMG[i]+'.png':null,bd:c[0]=='バッジ',shape:c[0]=='かたち'?['rect','square','tri','circle'][i]:null})}));
+const ITEMS=[];CATS.forEach((c,ci)=>c[1].split(',').forEach((s,i)=>{const [e,n,p]=s.split(' ');ITEMS.push({id:ci+'_'+i,e,n,p:(c[0]=='ペット'||c[0]=='きせつのもの')?+p:Math.max(10,Math.round(+p*6/5)*5),c:ci,pic:c[0]=='ペット'?'image/'+PETIMG[i]+'.png':c[0]=='きせつのもの'?'image/'+SEASONIMG[i]+'.png':null,bd:c[0]=='バッジ',shape:c[0]=='かたち'?['rect','square','tri','circle'][i]:null})}));
 const VIRT={hero:{id:'hero',img:1,e:'🧒'},pet:{id:'pet',img:1,e:'🐾'}};
 const byId=id=>VIRT[id]||ITEMS.find(i=>i.id==id);
 const WALLS=[['ピンク','#FFE3EC',0],['そらいろ','#DDF1FF',60],['みどり','#E2F7E6',60],['きいろ','#FFF1C9',60],['むらさき','#EBE3FF',60],['しろ','#FFFFFF',60],['オレンジ','#FFD9C2',60],['ミント','#C9F0EC',60],
@@ -572,10 +577,12 @@ const FLOORS=[['ウッド','#F0D2A6',0],['こげちゃ','#D8B08A',60],['みど�
 ['チェック','conic-gradient(#fff 25%,#F2D7B8 0 50%,#fff 0 75%,#F2D7B8 0) 0 0/50px 50px',200],['ウッドばん','repeating-linear-gradient(90deg,#E9C48F 0 60px,#DDB27A 60px 62px)',150],['タイル','conic-gradient(#E6F0F8 25%,#fff 0 50%,#E6F0F8 0 75%,#fff 0) 0 0/50px 50px',180],['しばふ','repeating-linear-gradient(#BFE6B0 0 16px,#CDEEC0 16px 32px)',250],['ストライプ','repeating-linear-gradient(90deg,#FFD9E3 0 30px,#fff 30px 60px)',150],['にじ','linear-gradient(90deg,#FFD1D1,#FFE9C9,#FFFAC9,#D4F5D4,#D0E8FF,#E3D9FF)',400]].map(a=>({n:a[0],b:a[1],p:a[2]*2}));
 let shopC=0,roomC=0,sel=null,drag=null;
 const placed=id=>S.room.items.filter(o=>o.id==id).length;
-function tabs(el,cur,fn,all){$(el).innerHTML=CATS.map(c=>c[0]).concat(all==1?['かべがみ','ゆか','形用ペンキ']:Array.isArray(all)?all:[]).map((n,i)=>`<button class="tab ${i==cur?'on':''}" onclick="${fn}(${i})">${n}</button>`).join('')}
+function tabs(el,cur,fn,all){$(el).innerHTML=CATS.map(c=>c[0]).concat(all==1?['かべがみ','ゆか','形用ペンキ']:Array.isArray(all)?all:[]).map((n,i)=>`<button class="tab ${i==cur?'on':''}" onclick="${fn}(${i})">${n}${el=='stabs'&&i==SHOPNEWS.cat&&!S.seenNews.includes(SHOPNEWS.id)?' 🆕':''}</button>`).join('')}
 function openShop(){show('shop');drawShop()}
 function setShop(i){shopC=i;drawShop()}
-function drawShop(){tabs('stabs',shopC,'setShop',1);$('scoin').textContent=S.coins;
+function seeNews(){if(!S.seenNews.includes(SHOPNEWS.id)){S.seenNews.push(SHOPNEWS.id);save()}}
+function openNews(){seeNews();show('shop');setShop(SHOPNEWS.cat)}
+function drawShop(){if(shopC==SHOPNEWS.cat)seeNews();tabs('stabs',shopC,'setShop',1);$('scoin').textContent=S.coins;
   if(shopC>=CATS.length){$('sgrid').innerHTML=shopC==CATS.length+2?paintShop():themeShop(shopC==CATS.length?'wall':'floor');return}
   $('sgrid').innerHTML=ITEMS.filter(i=>i.c==shopC).map(i=>{const o=S.owned[i.id]||0,ok=S.coins>=i.p;
     return `<div class="it ${i.bd?'bd':''}"><div class="em">${ico(i)}</div><b>${i.n}</b><span>${o?'もってる ×'+o:'まだ ない'}</span><button class="buy ${ok?'':'no'}" onclick="buy('${i.id}')">🪙 ${i.p} ${ok?'かう':'<small>あと '+(i.p-S.coins)+'</small>'}</button></div>`}).join('')}
