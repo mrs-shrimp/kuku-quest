@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>100マス計算</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#1f2a37;--sub:#6b7785;--line:#cfd8e3;--main:#2f6fdb;--add:#e8590c;--subc:#1c7ed6;--mul:#2f9e44;--hl:#ffd43b;--ok:#2f9e44;--ng:#e03131;--done:#e7f0ff;box-sizing:border-box}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141a22;--card:#1e2733;--ink:#eef2f7;--sub:#9aa7b6;--line:#3a4655;--done:#243a5e;--hl:#b8860b}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Maru Gothic ProN","Hiragino Sans","Meiryo",sans-serif;overflow:hidden}
+body{padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+.scr{display:none;height:100%;padding:14px 20px}.scr.on{display:flex}
+button{font:inherit;color:inherit;border:0;border-radius:16px;cursor:pointer;background:var(--card);box-shadow:0 2px 0 var(--line);touch-action:manipulation}
+button:active{transform:translateY(2px);box-shadow:none}
+h1{margin:0;font-size:clamp(24px,4.5vh,38px)}
+.col{flex-direction:column;align-items:center;justify-content:center;gap:2.2vh}
+.row{display:flex;gap:16px;width:min(900px,100%)}
+.big{flex:1;height:clamp(110px,28vh,220px);font-size:clamp(28px,6vh,52px);font-weight:700;color:#fff}
+.big small{display:block;font-size:.38em;font-weight:500;opacity:.9;margin-top:6px}
+.b-add{background:var(--add)}.b-sub{background:var(--subc)}.b-mul{background:var(--mul)}
+.pill{background:var(--card);border-radius:14px;padding:10px 18px;font-size:clamp(14px,2.4vh,20px)}
+.pill b{font-size:1.3em}
+.nav{padding:12px 24px;font-size:clamp(16px,2.6vh,22px)}
+.hd{display:flex;align-items:center;gap:14px;width:min(900px,100%)}
+.hd h1{flex:1}
+.mode{height:clamp(90px,20vh,150px);flex:1;font-size:clamp(22px,4vh,34px);font-weight:700;background:var(--card);border:3px solid var(--main)}
+.mode small{display:block;font-size:.5em;font-weight:400;color:var(--sub);margin-top:6px}
+/* play */
+#play{gap:16px;align-items:center;justify-content:center;position:relative}
+#gridwrap{--s:min(calc((100dvh - 28px) / 11),calc((100vw - 380px) / 11))}
+#grid{display:grid;grid-template-columns:repeat(11,var(--s));grid-auto-rows:var(--s);border:2px solid var(--ink);width:max-content;background:var(--card)}
+.c{display:flex;align-items:center;justify-content:center;border:1px solid var(--line);font-size:calc(var(--s)*.46);font-weight:600;font-variant-numeric:tabular-nums;position:relative;overflow:hidden}
+.c.h{background:var(--ink);color:var(--card);font-weight:700}
+.c.cur{background:var(--hl);box-shadow:inset 0 0 0 4px #f08c00;z-index:2;font-weight:800}
+.c.fil{background:var(--done)}
+.c.rh,.c.ch{background:#fff3bf;color:#1f2a37}
+.c.ok{background:#d3f9d8}.c.ng{background:#ffe3e3;color:var(--ng)}
+.c.ng i{position:absolute;bottom:1px;right:3px;font-size:.42em;font-style:normal;color:var(--ok)}
+#panel{flex:1;max-width:340px;height:calc(100dvh - 28px);display:flex;flex-direction:column;gap:1.2vh}
+.tm{display:flex;justify-content:space-between;align-items:baseline;background:var(--card);border-radius:14px;padding:8px 16px}
+#time{font-size:clamp(24px,4.6vh,38px);font-weight:700;font-variant-numeric:tabular-nums}
+.tg{color:var(--sub);font-size:clamp(12px,2vh,16px)}
+#eq{background:var(--card);border-radius:14px;text-align:center;font-size:clamp(34px,7.5vh,64px);font-weight:800;padding:1.2vh 4px;font-variant-numeric:tabular-nums;border:3px solid #f08c00;white-space:nowrap}
+#eq em{font-style:normal;color:var(--main);min-width:1.2em;display:inline-block;border-bottom:4px solid var(--main)}
+#pos{text-align:center;color:var(--sub);font-size:clamp(12px,2vh,16px)}
+#pad{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;min-height:0}
+#pad button{font-size:clamp(26px,5vh,42px);font-weight:700;min-height:0}
+#pad .fn{font-size:clamp(14px,2.4vh,20px);background:#e9ecef;color:#1f2a37}
+#pad .del{background:#ffe3e3;color:var(--ng)}
+#over{position:absolute;inset:0;background:color-mix(in srgb,var(--bg) 88%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;z-index:9;text-align:center}
+#over button{padding:3vh 8vw;font-size:clamp(28px,6vh,52px);font-weight:800;background:var(--main);color:#fff}
+/* result/book */
+.scroll{overflow:auto;flex-direction:column;align-items:center;gap:14px}
+.scroll>*{width:min(940px,100%);flex-shrink:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--card);border-radius:14px;padding:12px;text-align:center}
+.stat .v{font-size:clamp(24px,4.4vh,38px);font-weight:800}.stat .l{color:var(--sub);font-size:14px}
+.new{background:#fff3bf;color:#7a4b00;border-radius:14px;padding:10px;text-align:center;font-weight:800;font-size:22px}
+.card{background:var(--card);border-radius:14px;padding:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{padding:8px 14px;font-size:16px}.tabs .on{background:var(--main);color:#fff}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center}th{color:var(--sub);font-weight:500}
+.days{display:flex;gap:6px;flex-wrap:wrap}.dy{width:36px;height:36px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--sub)}.dy.on{background:var(--ok);color:#fff}
+.mini{max-width:min(520px,100%);margin:0 auto}select{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}.cyc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.cyc b{flex:1}.dy.today{outline:3px solid #f08c00}.dy.fut{opacity:.4}.stat .tg{margin-top:2px}#result{gap:20px;align-items:center;justify-content:center}#rL{flex:0 1 440px;display:flex;flex-direction:column;gap:1.3vh}#rL h1{font-size:clamp(22px,4vh,32px)}#rL .stats{grid-template-columns:repeat(3,1fr);gap:8px}#rL .stat{padding:6px}#rL .stat .v{font-size:clamp(20px,3.6vh,30px)}#rL .card{padding:10px;font-size:clamp(13px,2vh,16px)}#rL .new{font-size:18px;padding:6px}#rL .row{flex-wrap:wrap;gap:8px;width:100%}#rL .nav{padding:10px 16px}#rR{display:flex;flex-direction:column;gap:6px}@media(max-aspect-ratio:1/1){#result{flex-direction:column;overflow:auto;justify-content:flex-start}#rGrid{--s:calc((100vw - 24px)/11)!important}}
+</style></head><body>
+
+<section id="home" class="scr col on">
+ <h1>100マス計算</h1>
+ <div class="row">
+  <button class="big b-add" data-k="add">たし算<small>＋</small></button>
+  <button class="big b-sub" data-k="sub">ひき算<small>－</small></button>
+  <button class="big b-mul" data-k="mul">かけ算<small>×</small></button>
+ </div>
+ <div class="row" style="justify-content:center;align-items:center;flex-wrap:wrap">
+  <div class="pill">これまで <b id="hTotal">0</b> 回</div>
+  <div class="pill" id="hBest">ベスト: まだなし</div>
+  <button class="nav" id="toBook" style="background:var(--main);color:#fff">📒 記録帳</button>
+ </div>
+ <div id="hCont"></div>
+</section>
+
+<section id="modes" class="scr col">
+ <div class="hd"><button class="nav" data-go="home">← もどる</button><h1 id="mTitle"></h1></div>
+ <div class="row" id="mBtns"></div>
+ <div class="tg" style="max-width:700px;text-align:center">おなじもんだいを なんどもくりかえして、タイムをはやくしよう！ もくひょうは 2ふん。</div>
+</section>
+
+<section id="play" class="scr">
+ <div id="gridwrap"><div id="grid"></div></div>
+ <div id="panel">
+  <div class="tm"><button id="pHome" style="padding:6px 10px;font-size:22px" title="ホーム">🏠</button><div id="time">0:00.0</div><div class="tg">もくひょう 2:00</div></div>
+  <div id="eq"></div>
+  <div id="pos"></div>
+  <div id="pad"></div>
+ </div>
+ <div id="over"></div>
+</section>
+
+<section id="result" class="scr"><div id="rL">
+ <h1>けっか</h1><div id="rNew"></div><div class="stats" id="rStats"></div>
+ <div class="card" id="rCmp"></div>
+ <div class="row"><button class="nav" id="rShot" style="width:100%;background:#f08c00;color:#fff;font-weight:700">📸 けっかをスクリーンショット</button><button class="nav" id="rAgain" style="background:var(--main);color:#fff">もういちど</button><button class="nav" data-go="home">ホーム</button><button class="nav" id="rBook">記録帳</button></div></div><div id="rR"><div class="tg">まちがえたマスは赤（右下が正しい答え）</div><div id="rGrid"></div></div>
+ 
+</section>
+
+<section id="book" class="scr scroll">
+ <div class="hd"><button class="nav" data-go="home">← ホーム</button><h1>記録帳</h1></div>
+ <div class="stats" id="bStats"></div>
+ <div class="card" id="bCycle"></div>
+ <div class="card"><div class="tabs" id="bTabs"></div><div class="tabs" id="bPer" style="margin-top:8px"></div><div class="stats" id="bEval" style="margin:10px 0"></div><div class="tg" style="margin-top:6px">① タイム（ひくいほど はやい）　●みどり＝ぜんぶ せいかい　●オレンジ＝まちがいあり</div><svg id="bChart" viewBox="0 0 640 170" style="width:100%"></svg><div class="tg">② せいかいりつ（たかいほど よい）　よこじくは ①と おなじ とりくみ回数</div><svg id="bChart2" viewBox="0 0 640 190" style="width:100%"></svg></div>
+ <div class="card"><div class="cyc" id="bFil"></div><div class="tg" id="bCount" style="margin-bottom:6px"></div><table id="bTable"></table></div>
+</section>
+
+<script>
+'use strict';
+/* ===== データ層 ===== */
+const SKEY='hyakumasu_v1';
+const NAMES={add:'たし算',sub:'ひき算',mulseq:'かけ算（じゅんばん）',mulrnd:'かけ算（ランダム）'};
+const KEYS=Object.keys(NAMES);
+const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let S;
+try{S=JSON.parse(localStorage.getItem(SKEY))}catch(e){S=null}
+if(!S||typeof S!=='object')S={v:1,records:[],sets:{},prog:null};
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}}
+function getSet(k){
+ if(!S.sets[k]){
+  const m={add:()=>({rows:shuf(range(1,10)),cols:shuf(range(1,10))}),
+   sub:()=>({rows:shuf(range(1,10)),cols:shuf(range(10,19))}),
+   mulseq:()=>({rows:range(1,10),cols:range(1,10)}),
+   mulrnd:()=>({rows:shuf(range(1,10)),cols:shuf(range(1,10))})};
+  S.sets[k]=m[k](); save();
+ }
+ return S.sets[k];
+}
+/* 問題ロジック: i(0-99) -> {a,op,b,ans} */
+function prob(k,i){
+ const s=getSet(k),r=Math.floor(i/10),c=i%10,R=s.rows[r],C=s.cols[c];
+ if(k==='add')return{a:R,op:'＋',b:C,ans:R+C};
+ if(k==='sub')return{a:C,op:'－',b:R,ans:C-R};
+ return{a:R,op:'×',b:C,ans:R*C};
+}
+const kindOf=k=>k==='add'?'add':k==='sub'?'sub':'mul';
+const fmt=ms=>{const s=ms/1000,m=Math.floor(s/60);return m+':'+(s%60).toFixed(1).padStart(4,'0')};
+const $=id=>document.getElementById(id);
+const recsOf=k=>S.records.filter(r=>r.key===k);
+
+/* ===== 画面切替 ===== */
+function show(id){document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id===id));
+ if(id==='home')renderHome(); if(id==='book')renderBook();}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='home')leavePlay();show(b.dataset.go)});
+
+/* ===== ホーム ===== */
+function renderHome(){
+ $('hTotal').textContent=S.records.length;
+ const bs=KEYS.map(k=>{const t=recsOf(k).map(r=>r.time);return t.length?NAMES[k].replace('かけ算','×')+' '+fmt(Math.min(...t)):null}).filter(Boolean);
+ $('hBest').textContent=bs.length?'ベスト: '+bs.join(' / '):'ベスト: まだなし';
+ const p=S.prog;
+ $('hCont').innerHTML=p?'<button class="nav" id="goCont" style="background:#fff3bf;color:#7a4b00;font-weight:700">▶ とちゅうの「'+NAMES[p.key]+'」をつづける</button>':'';
+ if(p)$('goCont').onclick=()=>startPlay(p.key,true);
+}
+document.querySelectorAll('.big').forEach(b=>b.onclick=()=>openModes(b.dataset.k));
+$('toBook').onclick=()=>show('book');$('rBook').onclick=()=>show('book');
+function openModes(kind){
+ $('mTitle').textContent={add:'たし算',sub:'ひき算',mul:'かけ算'}[kind];
+ const opts=kind==='mul'?[['mulseq','じゅんばんモード','1〜10を じゅんに ならべる'],['mulrnd','ランダムモード','ばらばらに ならべる']]:[[kind,'スタート','100マスに ちょうせん！']];
+ $('mBtns').innerHTML='';
+ opts.forEach(([k,t,d])=>{const b=document.createElement('button');b.className='mode';
+  const n=recsOf(k).length;b.innerHTML=t+'<small>'+d+'（'+n+'回 とりくみ）</small>';
+  b.onclick=()=>{if(S.prog&&S.prog.key!==k)ask('べつの とちゅうのデータが のこっています。すてて はじめますか？',()=>startPlay(k,false));else startPlay(k,false)};
+  $('mBtns').appendChild(b)});
+ show('modes');
+}
+
+/* ===== プレイ ===== */
+let G=null; // {key,ans[],cur,acc,t0,running,started,fresh}
+function buildGrid(el,k,cb,sz){
+ const s=getSet(k);let h='<div class="c h">'+(k==='add'?'＋':k==='sub'?'－':'×')+'</div>';
+ s.cols.forEach((v,c)=>h+='<div class="c h ch" data-c="'+c+'">'+v+'</div>');
+ for(let r=0;r<10;r++){h+='<div class="c h rh" data-r="'+r+'">'+s.rows[r]+'</div>';
+  for(let c=0;c<10;c++)h+='<div class="c" data-i="'+(r*10+c)+'"></div>'}
+ el.innerHTML=h;
+ if(cb)el.querySelectorAll('[data-i]').forEach(d=>d.onclick=()=>cb(+d.dataset.i));
+}
+function startPlay(k,resume){
+ getSet(k);
+ if(resume&&S.prog&&S.prog.key===k){const p=S.prog;G={key:k,ans:p.ans.slice(),cur:p.cur,acc:p.elapsed,t0:0,running:false,started:p.elapsed>0||p.ans.some(x=>x),fresh:true};}
+ else{G={key:k,ans:Array(100).fill(''),cur:0,acc:0,t0:0,running:false,started:false,fresh:true};S.prog=null;}
+ buildGrid($('grid'),k,i=>{if(G.running)go(i)});
+ $('gridwrap').style.display='';
+ show('play');draw();
+ const o=$('over');o.style.display='flex';
+ const st=G.started;
+ o.innerHTML='<h1>'+NAMES[k]+'</h1><div class="tg" style="font-size:20px">100もん ぜんぶ こたえよう！ もくひょう 2ふん（おわらなくてもOK）</div><button id="goBtn">'+(st?'つづきから':'スタート')+'</button><button class="nav" id="bk">← もどる</button>';
+ $('goBtn').onclick=()=>{o.style.display='none';G.running=true;G.started=true;G.t0=Date.now();persist()};
+ $('bk').onclick=()=>{leavePlay();show('home')};
+}
+function elapsed(){return G?G.acc+(G.running?Date.now()-G.t0:0):0}
+function pause(){if(G&&G.running){G.acc+=Date.now()-G.t0;G.running=false;G.paused=true}}
+function leavePlay(){if(G&&G.started&&G.key){pause();persist();}G=null}
+function persist(){if(!G)return;if(G.done)return;
+ if(G.started&&G.ans.some(x=>x)||G.acc>0||G.running)S.prog={key:G.key,ans:G.ans,cur:G.cur,elapsed:elapsed()};
+ save()}
+function go(i){G.cur=Math.max(0,Math.min(99,i));G.fresh=true;draw();persist()}
+function draw(){
+ const p=prob(G.key,G.cur);
+ document.querySelectorAll('#grid [data-i]').forEach(d=>{const i=+d.dataset.i;
+  d.textContent=G.ans[i];d.classList.toggle('fil',!!G.ans[i]&&i!==G.cur);d.classList.toggle('cur',i===G.cur)});
+ const r=Math.floor(G.cur/10),c=G.cur%10;
+ document.querySelectorAll('#grid .rh').forEach(d=>d.classList.toggle('rh',true));
+ document.querySelectorAll('#grid .h.rh').forEach(d=>d.style.outline=+d.dataset.r===r?'4px solid #f08c00':'');
+ document.querySelectorAll('#grid .h.ch').forEach(d=>d.style.outline=+d.dataset.c===c?'4px solid #f08c00':'');
+ $('eq').innerHTML=p.a+' '+p.op+' '+p.b+' ＝ <em>'+(G.ans[G.cur]||'？')+'</em>';
+ $('pos').textContent=(G.cur+1)+' / 100 もんめ　（'+G.ans.filter(x=>x).length+'こ にゅうりょくずみ）';
+}
+function digit(d){
+ if(!G||!G.running||G.done)return;
+ if(G.fresh){G.ans[G.cur]='';G.fresh=false}
+ if(G.ans[G.cur].length<3)G.ans[G.cur]+=d;
+ const need=String(prob(G.key,G.cur).ans).length;
+ if(G.ans[G.cur].length>=need)advance();else{draw();persist()}
+}
+function advance(){
+ if(G.ans.every(x=>x)){finish();return}
+ let n=G.cur+1;
+ if(n>99||false){n=G.ans.findIndex(x=>!x)}
+ else if(G.ans[n]&&false){}
+ go(n);
+}
+function back(){if(!G||!G.running||G.done)return;G.ans[G.cur]=G.ans[G.cur];go(G.cur-1)}
+function fwd(){if(!G||!G.running||G.done)return;if(G.cur<99)go(G.cur+1)}
+function clr(){if(!G||!G.running||G.done)return;G.ans[G.cur]='';G.fresh=false;draw();persist()}
+(function(){const pad=$('pad');
+ const mk=(t,cls,fn)=>{const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=fn;pad.appendChild(b)};
+ [7,8,9,4,5,6,1,2,3].forEach(n=>mk(n,'',()=>digit(String(n))));
+ mk('◀ まえ','fn',back);mk(0,'',()=>digit('0'));mk('つぎ ▶','fn',fwd);
+ mk('けす','fn del',clr);
+ const sp=document.createElement('div');pad.appendChild(sp);sp.style.gridColumn='span 2';
+ sp.innerHTML='';
+})();
+document.addEventListener('keydown',e=>{
+ if(!$('play').classList.contains('on')||!G)return;
+ if(/^[0-9]$/.test(e.key))digit(e.key);
+ else if(e.key==='Backspace'||e.key==='Delete')clr();
+ else if(e.key==='ArrowLeft'||e.key==='ArrowUp')back();
+ else if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='Enter')fwd();
+});
+setInterval(()=>{if(G&&G.running){$('time').textContent=fmt(elapsed())}},100);
+setInterval(()=>{if(G&&G.running)persist()},4000);
+document.addEventListener('visibilitychange',()=>{if(!G||!G.started||G.done)return;
+ if(document.hidden){pause();persist()}else if(G.paused&&$('over').style.display==='none'){G.running=true;G.t0=Date.now();G.paused=false}});
+window.addEventListener('pagehide',()=>{if(G&&!G.done){pause();persist()}});
+
+/* ===== 採点・結果 ===== */
+function finish(){
+ const time=elapsed();G.running=false;G.done=true;
+ let ok=0;const wrong=[];
+ for(let i=0;i<100;i++){const p=prob(G.key,i);if(+G.ans[i]===p.ans)ok++;else wrong.push(i)}
+ const prev=recsOf(G.key);
+ const bestBefore=prev.length?Math.min(...prev.map(r=>r.time)):null;
+ const last=prev.length?prev[prev.length-1]:null;
+ const rec={date:new Date().toISOString(),key:G.key,kind:kindOf(G.key),mode:G.key,n:prev.length+1,time,correct:ok,wrong:100-ok,rate:ok};
+ S.records.push(rec);S.prog=null;save();
+ const g=G;LR={key:g.key,ans:g.ans.slice(),rec,isNew:bestBefore===null||time<bestBefore,first:bestBefore===null};
+ $('rNew').innerHTML=(bestBefore===null||time<bestBefore)?'<div class="new">🎉 '+(bestBefore===null?'はじめての きろく！':'じこベスト こうしん！')+'</div>':'';
+ $('rStats').innerHTML=[['タイム',fmt(time)],['せいかい',ok+'もん'],['まちがい',(100-ok)+'もん'],['せいかいりつ',ok+'%'],['もくひょう',time<=120000?'たっせい ◎':'あと '+fmt(time-120000)]]
+  .map(a=>'<div class="stat"><div class="v">'+a[1]+'</div><div class="l">'+a[0]+'</div></div>').join('');
+ const d=(a,b)=>{const x=a-b;return x<=0?'<b style="color:var(--ok)">'+fmt(-x)+' はやい</b>':'<b style="color:var(--ng)">'+fmt(x)+' おそい</b>'};
+ $('rCmp').innerHTML='<div><b>'+NAMES[g.key]+'</b>　'+rec.n+'かいめ</div><div style="margin-top:6px">じこベスト：'+(bestBefore===null?'—':fmt(bestBefore)+'（こんかい：'+d(time,bestBefore)+'）')+'</div><div style="margin-top:6px">まえのきろく：'+(last?fmt(last.time)+'（こんかい：'+d(time,last.time)+'）':'—')+'</div><div class="tg" style="margin-top:6px">タイムと せいかいすうは べつべつに ひょうかします</div>';
+ const rg=$('rGrid');rg.style.cssText='display:grid;grid-template-columns:repeat(11,var(--s));grid-auto-rows:var(--s);width:max-content;border:2px solid var(--ink);--s:min(calc((100dvh - 56px)/11),calc((100vw - 560px)/11))';
+ buildGrid(rg,g.key,null);
+ rg.querySelectorAll('[data-i]').forEach(c=>{const i=+c.dataset.i,p=prob(g.key,i),good=+g.ans[i]===p.ans;
+  c.classList.add(good?'ok':'ng');c.innerHTML=g.ans[i]+(good?'':'<i>'+p.ans+'</i>')});
+ 
+ $('rAgain').onclick=()=>startPlay(g.key,false);
+ G=null;show('result');
+}
+
+/* ===== 記録帳 ===== */
+let bTab='add';
+function renderBookOld(){
+ const R=S.records,cnt=k=>R.filter(r=>kindOf(r.key)===k).length;
+ $('bStats').innerHTML=[['ぜんぶ',R.length],['たし算',cnt('add')],['ひき算',cnt('sub')],['かけ算',cnt('mul')]]
+  .map(a=>'<div class="stat"><div class="v">'+a[1]+'</div><div class="l">'+a[0]+'かい</div></div>').join('');
+ const today=new Date();let dh='';
+ const dset=new Set(R.map(r=>{const d=new Date(r.date);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()}));
+ for(let i=13;i>=0;i--){const d=new Date(today.getFullYear(),today.getMonth(),today.getDate()-i);
+  const on=dset.has(d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate());dh+='<div class="dy'+(on?' on':'')+'">'+(d.getMonth()+1)+'/'+d.getDate()+'</div>'}
+ $('bDays').innerHTML=dh;
+ $('bTabs').innerHTML='';
+ KEYS.forEach(k=>{const b=document.createElement('button');b.textContent=NAMES[k];b.className=bTab===k?'on':'';b.onclick=()=>{bTab=k;renderBook()};$('bTabs').appendChild(b)});
+ const rs=recsOf(bTab);
+ if(rs.length){const best=Math.min(...rs.map(r=>r.time)),f=rs[0],l=rs[rs.length-1];
+  $('bSum').innerHTML='じこベスト <b>'+fmt(best)+'</b>　はじめて '+fmt(f.time)+' → さいしん '+fmt(l.time)+(rs.length>1?'（'+(l.time<=f.time?fmt(f.time-l.time)+' はやくなった！':fmt(l.time-f.time)+' おそい')+'）':'');}
+ else $('bSum').textContent='まだ きろくが ありません';
+ drawChart(rs);
+ const all=R.slice().reverse();
+ $('bTable').innerHTML='<tr><th>ひづけ</th><th>しゅるい</th><th>かい</th><th>タイム</th><th>○</th><th>×</th><th>りつ</th></tr>'+(all.length?all.map(r=>{const d=new Date(r.date);
+  return '<tr><td>'+(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'</td><td>'+NAMES[r.key]+'</td><td>'+r.n+'</td><td>'+fmt(r.time)+'</td><td>'+r.correct+'</td><td>'+r.wrong+'</td><td>'+r.rate+'%</td></tr>'}).join(''):'<tr><td colspan="7">きろくなし</td></tr>');
+}
+function drawChartOld(rs){
+ const W=640,H=230,L=48,B=28,T=14,Rr=14,svg=$('bChart');
+ if(!rs.length){svg.innerHTML='<text x="320" y="115" text-anchor="middle" fill="currentColor" font-size="16">データがありません</text>';return}
+ const ts=rs.map(r=>r.time/1000),mx=Math.max(150,...ts)*1.1,best=Math.min(...ts);
+ const x=i=>L+(rs.length===1?(W-L-Rr)/2:i*(W-L-Rr)/(rs.length-1)),y=v=>T+(H-T-B)*(1-v/mx);
+ let h='';
+ for(let g=0;g<=4;g++){const v=mx*g/4;h+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" fill="var(--sub)">'+fmt(v*1000).replace(/\.\d$/,'')+'</text>'}
+ h+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y(120)+'" y2="'+y(120)+'" stroke="#e8590c" stroke-dasharray="5 4"/><text x="'+(W-Rr)+'" y="'+(y(120)-4)+'" text-anchor="end" font-size="11" fill="#e8590c">もくひょう 2:00</text>';
+ h+='<polyline fill="none" stroke="var(--main)" stroke-width="3" points="'+ts.map((v,i)=>x(i)+','+y(v)).join(' ')+'"/>';
+ ts.forEach((v,i)=>{const isb=v===best;h+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+(isb?7:4.5)+'" fill="'+(isb?'#f08c00':'var(--main)')+'"/>';
+  if(rs.length<=20||i%Math.ceil(rs.length/20)===0)h+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="var(--sub)">'+(i+1)+'</text>'});
+ h+='<text x="'+(L+4)+'" y="'+(T+10)+'" font-size="11" fill="#f08c00">●＝じこベスト　よこ：とりくみ回数 / たて：タイム</text>';
+ svg.innerHTML=h;
+}
+/* ===== 記録帳 v2（表示処理。記録データ S.records は読み取りのみ・削除しない） ===== */
+let bPer='all',bCyc=null,fK='all',fY='all',fM='all',fAsc=false;
+const dnum=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5;
+const md=n=>{const d=new Date(n*864e5);return (d.getUTCMonth()+1)+'/'+d.getUTCDate()};
+function cyclesList(){const R=S.records;return(S.cycles&&S.cycles.length)?S.cycles:[R.length?dnum(new Date(R[0].date)):dnum(new Date())]}
+function renderBook(){
+ const R=S.records,cnt=k=>R.filter(r=>kindOf(r.key)===k).length;
+ $('bStats').innerHTML=[['ぜんぶ',R.length],['たし算',cnt('add')],['ひき算',cnt('sub')],['かけ算',cnt('mul')]].map(a=>'<div class="stat"><div class="v">'+a[1]+'</div><div class="l">'+a[0]+'かい</div></div>').join('');
+ renderCycle();
+ $('bTabs').innerHTML='';
+ KEYS.forEach(k=>{const b=document.createElement('button');b.textContent=NAMES[k];b.className=bTab===k?'on':'';b.onclick=()=>{bTab=k;renderBook()};$('bTabs').appendChild(b)});
+ $('bPer').innerHTML='';
+ [[7,'さいきん7にち'],[30,'さいきん30にち'],['all','ぜんきかん']].forEach(([v,t])=>{const b=document.createElement('button');b.textContent=t;b.className=bPer===v?'on':'';b.onclick=()=>{bPer=v;renderBook()};$('bPer').appendChild(b)});
+ const all=recsOf(bTab);renderEval(all);renderCharts(all);renderTable();
+}
+function renderCycle(){
+ const cs=cyclesList(),today=dnum(new Date());
+ if(bCyc===null||bCyc>=cs.length)bCyc=cs.length-1;
+ const st=cs[bCyc],last=bCyc===cs.length-1,el=today-st+1;
+ const days=new Set(S.records.map(r=>dnum(new Date(r.date))));
+ let h='',done=0;
+ for(let i=0;i<14;i++){const d=st+i,on=days.has(d);if(on)done++;h+='<div class="dy'+(on?' on':'')+(d===today?' today':'')+(d>today?' fut':'')+'">'+md(d)+'</div>'}
+ const st2=last?(el<=14?el+'日目 / 14':'14日かんりょう！あたらしいサイクルを はじめよう'):'おわったサイクル';
+ $('bCycle').innerHTML='<div class="cyc"><button class="nav" id="cP" style="padding:6px 12px">◀</button><b>14日サイクル '+(bCyc+1)+' / '+cs.length+'（'+md(st)+'〜'+md(st+13)+'）</b><button class="nav" id="cN" style="padding:6px 12px">▶</button>'+(last?'<button class="nav" id="cNew" style="padding:6px 12px;background:var(--main);color:#fff">あたらしいサイクル</button>':'')+'</div><div class="days">'+h+'</div><div class="tg" style="margin-top:8px">'+st2+'　とりくんだ日：'+done+'日　（きろくは ずっと のこります）</div>';
+ $('cP').onclick=()=>{if(bCyc>0){bCyc--;renderCycle()}};
+ $('cN').onclick=()=>{if(bCyc<cs.length-1){bCyc++;renderCycle()}};
+ const goNew=()=>{S.cycles=cs.concat([today]);save();bCyc=null;renderCycle()};
+ if(last)$('cNew').onclick=()=>{el<14?ask('まだ14日たっていません。あたらしいサイクルを はじめますか？（いままでの きろくは のこります）',goNew):goNew()};
+}
+function renderEval(all){
+ const e=$('bEval');
+ if(!all.length){e.innerHTML='<div class="tg">まだ きろくが ありません</div>';return}
+ const fast=all.reduce((a,b)=>b.time<a.time?b:a);
+ const acc=all.reduce((a,b)=>(b.correct>a.correct||(b.correct===a.correct&&b.time<a.time))?b:a);
+ const pf=all.filter(r=>r.correct===100),pb=pf.length?pf.reduce((a,b)=>b.time<a.time?b:a):null;
+ const f=all[0],l=all[all.length-1];
+ const c=(t,v,s)=>'<div class="stat"><div class="l">'+t+'</div><div class="v">'+v+'</div><div class="tg">'+s+'</div></div>';
+ e.innerHTML=c('さいそくタイム',fmt(fast.time),fast.correct+'もん せいかい')+c('せいかいりつベスト',acc.correct+'%',fmt(acc.time))+c('ぜんもん せいかいで さいそく',pb?fmt(pb.time):'まだなし',pb?pb.n+'かいめ':'100もん ぜんぶ あてよう！')+c('はじめて → さいしん',fmt(f.time)+' → '+fmt(l.time),f.correct+'% → '+l.correct+'%');
+}
+function renderCharts(all){
+ const today=dnum(new Date());
+ const rs=bPer==='all'?all:all.filter(r=>today-dnum(new Date(r.date))<bPer);
+ lineChart('bChart',rs,r=>r.time/1000,Math.max(150,...rs.map(r=>r.time/1000))*1.1,v=>fmt(v*1000).replace(/\.\d$/,''),r=>r.correct===100?'#2f9e44':'#e8590c',[{v:120,t:'もくひょう 2:00',c:'#e8590c'}],170,false);
+ lineChart('bChart2',rs,r=>r.correct,100,v=>Math.round(v)+'%',r=>r.correct===100?'#f08c00':'var(--main)',[{v:100,t:'ぜんもん せいかい',c:'#f08c00'}],190,true);
+}
+function lineChart(id,rs,get,max,fy,col,refs,H,showX){
+ const svg=$(id),W=640,L=52,B=showX?36:10,T=12,Rr=14,n=rs.length;
+ if(!n){svg.innerHTML='<text x="320" y="'+H/2+'" text-anchor="middle" fill="currentColor" font-size="16">このきかんの きろくは ありません</text>';return}
+ const x=i=>L+(n===1?(W-L-Rr)/2:i*(W-L-Rr)/(n-1)),y=v=>T+(H-T-B)*(1-v/max);
+ let h='';
+ for(let g=0;g<=4;g++){const v=max*g/4;h+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" fill="var(--sub)">'+fy(v)+'</text>'}
+ refs.forEach(r=>{if(r.v<=max)h+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y(r.v)+'" y2="'+y(r.v)+'" stroke="'+r.c+'" stroke-dasharray="5 4"/><text x="'+(W-Rr)+'" y="'+(y(r.v)-4)+'" text-anchor="end" font-size="11" fill="'+r.c+'">'+r.t+'</text>'});
+ h+='<polyline fill="none" stroke="var(--sub)" stroke-width="2" points="'+rs.map((r,i)=>x(i)+','+y(get(r))).join(' ')+'"/>';
+ const step=Math.ceil(n/14);
+ rs.forEach((r,i)=>{h+='<circle cx="'+x(i)+'" cy="'+y(get(r))+'" r="6" fill="'+col(r)+'"/>';
+  if(showX&&(i%step===0||i===n-1)){const d=new Date(r.date);h+='<text x="'+x(i)+'" y="'+(H-18)+'" text-anchor="middle" font-size="11" fill="currentColor">'+r.n+'</text><text x="'+x(i)+'" y="'+(H-5)+'" text-anchor="middle" font-size="9" fill="var(--sub)">'+(d.getMonth()+1)+'/'+d.getDate()+'</text>'}});
+ svg.innerHTML=h;
+}
+function renderTable(){
+ const R=S.records,o=(v,t,s)=>'<option value="'+v+'"'+(s?' selected':'')+'>'+t+'</option>';
+ const ys=[...new Set(R.map(r=>new Date(r.date).getFullYear()))].sort();
+ if(fY!=='all'&&!ys.includes(+fY))fY='all';
+ $('bFil').innerHTML='<select id="fK">'+o('all','ぜんぶの しゅるい',fK==='all')+o('add','たし算',fK==='add')+o('sub','ひき算',fK==='sub')+o('mul','かけ算',fK==='mul')+'</select><select id="fY">'+o('all','ぜんぶの 年',fY==='all')+ys.map(y=>o(y,y+'年',+fY===y)).join('')+'</select><select id="fM">'+o('all','ぜんぶの 月',fM==='all')+range(1,12).map(m=>o(m,m+'月',+fM===m)).join('')+'</select><button id="fS" class="nav" style="padding:8px 12px;font-size:15px">'+(fAsc?'ふるい順':'あたらしい順')+'</button>';
+ $('fK').onchange=e=>{fK=e.target.value;renderTable()};$('fY').onchange=e=>{fY=e.target.value;renderTable()};$('fM').onchange=e=>{fM=e.target.value;renderTable()};$('fS').onclick=()=>{fAsc=!fAsc;renderTable()};
+ let L=R.filter(r=>{const d=new Date(r.date);return(fK==='all'||kindOf(r.key)===fK)&&(fY==='all'||d.getFullYear()===+fY)&&(fM==='all'||d.getMonth()+1===+fM)});
+ if(!fAsc)L=L.slice().reverse();
+ $('bCount').textContent=L.length+'けん ひょうじ ／ ぜんぶで '+R.length+'かい';
+ $('bTable').innerHTML='<tr><th>ひづけ</th><th>しゅるい</th><th>かい</th><th>タイム</th><th>○</th><th>×</th><th>りつ</th></tr>'+(L.length?L.map(r=>{const d=new Date(r.date);return '<tr><td>'+d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'</td><td>'+NAMES[r.key]+'</td><td>'+r.n+'</td><td>'+fmt(r.time)+'</td><td>'+r.correct+'</td><td>'+r.wrong+'</td><td>'+r.correct+'%</td></tr>'}).join(''):'<tr><td colspan="7">きろくなし</td></tr>');
+}
+/* ===== ホームへ戻る / 確認ダイアログ / スクリーンショット ===== */
+$('pHome').onclick=()=>{leavePlay();show('home')};
+function ask(msg,yes){let o=$('askov');if(!o){o=document.createElement('div');o.id='askov';o.style.cssText='position:fixed;inset:0;z-index:98;background:rgba(0,0,0,.6);align-items:center;justify-content:center;padding:16px';document.body.appendChild(o)}
+ o.innerHTML='<div class="card" style="max-width:480px;text-align:center;font-size:20px;display:flex;flex-direction:column;gap:16px"><div>'+msg+'</div><div style="display:flex;gap:12px;justify-content:center"><button class="nav" id="aY" style="background:var(--main);color:#fff">はい</button><button class="nav" id="aN">やめる</button></div></div>';o.style.display='flex';
+ $('aN').onclick=()=>o.style.display='none';$('aY').onclick=()=>{o.style.display='none';yes()}}
+let LR=null;
+function rr(x,X,y,w,h,r,f){x.beginPath();if(x.roundRect)x.roundRect(X,y,w,h,r);else x.rect(X,y,w,h);x.fillStyle=f;x.fill()}
+function shot(){
+ if(!LR)return;
+ const{key,ans,rec,isNew,first}=LR,W=1280,H=800,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+ const x=cv.getContext('2d'),F='-apple-system,"Hiragino Sans","Meiryo",sans-serif';
+ x.fillStyle='#f4f7fb';x.fillRect(0,0,W,H);x.textBaseline='middle';
+ const t=(s,X,Y,sz,col,al,w)=>{x.font=(w||'700')+' '+sz+'px '+F;x.fillStyle=col;x.textAlign=al||'left';x.fillText(s,X,Y)};
+ const d=new Date(rec.date);
+ t('100マス計算 けっか',40,50,40,'#1f2a37');
+ t(NAMES[key]+'　'+rec.n+'かいめ　'+d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate(),40,100,24,'#6b7785','left','500');
+ if(isNew){rr(x,40,130,460,56,14,'#fff3bf');t(first?'🎉 はじめての きろく！':'🎉 じこベスト こうしん！',270,158,28,'#7a4b00','center')}
+ [['タイム',fmt(rec.time),'#2f6fdb'],['せいかい',rec.correct+'もん','#2f9e44'],['まちがい',rec.wrong+'もん','#e03131'],['せいかいりつ',rec.correct+'%','#1f2a37'],['もくひょう 2:00',rec.time<=120000?'たっせい ◎':'あと '+fmt(rec.time-120000),'#e8590c']]
+  .forEach((a,i)=>{const Y=206+i*112;rr(x,40,Y,460,100,16,'#fff');t(a[0],60,Y+28,22,'#6b7785','left','500');t(a[1],480,Y+64,52,a[2],'right')});
+ const s=62,gx=560,gy=48,set=getSet(key);
+ for(let r=0;r<=10;r++)for(let c=0;c<=10;c++){
+  const X=gx+c*s,Y=gy+r*s;let bg='#fff',tx='',col='#1f2a37',fix='';
+  if(r===0||c===0){bg='#1f2a37';col='#fff';tx=r===0&&c===0?(key==='add'?'＋':key==='sub'?'－':'×'):r===0?set.cols[c-1]:set.rows[r-1]}
+  else{const i=(r-1)*10+c-1,p=prob(key,i),ok=+ans[i]===p.ans;bg=ok?'#d3f9d8':'#ffe3e3';tx=ans[i];col=ok?'#1f2a37':'#e03131';if(!ok)fix=String(p.ans)}
+  x.fillStyle=bg;x.fillRect(X,Y,s,s);x.strokeStyle='#cfd8e3';x.lineWidth=1;x.strokeRect(X,Y,s,s);
+  if(tx!=='')t(String(tx),X+s/2,Y+s/2+1,26,col,'center');
+  if(fix)t(fix,X+s-4,Y+s-11,15,'#2f9e44','right');
+ }
+ t('赤＝まちがい（右下が正しい答え）',gx,gy+11*s+20,16,'#6b7785','left','500');
+ const url=cv.toDataURL('image/png');
+ let o=$('shotov');if(!o){o=document.createElement('div');o.id='shotov';o.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.85);flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;-webkit-user-select:auto;user-select:auto';document.body.appendChild(o)}
+ o.innerHTML='<img src="'+url+'" style="max-width:96vw;max-height:72vh;border-radius:8px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto"><div style="color:#fff;font-size:18px;text-align:center">がぞうを ゆびで ながおしして「しゃしんに ほぞん」してね</div><div style="display:flex;gap:12px"><button class="nav" id="shShare" style="background:#2f6fdb;color:#fff">シェア・ほぞん</button><button class="nav" id="shClose">とじる</button></div>';
+ o.style.display='flex';
+ $('shClose').onclick=()=>o.style.display='none';
+ $('shShare').onclick=()=>cv.toBlob(async b=>{try{await navigator.share({files:[new File([b],'100masu-kekka.png',{type:'image/png'})],title:'100マス計算 けっか'})}catch(e){}},'image/png');
+}
+$('rShot').onclick=shot;
+renderHome();
+</script></body></html>
