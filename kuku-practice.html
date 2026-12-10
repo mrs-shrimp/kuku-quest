@@ -139,6 +139,18 @@ h1{margin:0;font-size:1.5rem;letter-spacing:.04em}.sub{margin:2px 0 0;font-size:
 .kmEq.ok{color:var(--mint);animation:pop .45s cubic-bezier(.2,1.6,.4,1)}.kmEq.ng{animation:shake .4s}
 .mode:disabled{opacity:.55;filter:grayscale(.6)}
 .newsBtn{display:block;width:100%;margin:12px 0 0;padding:14px;border-radius:20px;background:linear-gradient(135deg,#FFE680,#FFB347);color:var(--ink);font-weight:900;font-size:1.05rem;text-align:center;box-shadow:0 5px 0 #E0912A;animation:pulse 1.8s ease-in-out infinite}
+.wpBtn{display:block;width:100%;margin:0 0 16px;padding:18px 10px;border-radius:22px;background:linear-gradient(135deg,#FFB347,#FF6B6B);color:#fff;font-weight:900;font-size:1.2rem;box-shadow:0 6px 0 #D9534F}
+.wpText{font-size:1.45rem;font-weight:800;line-height:1.75;text-align:left;padding:6px 4px}
+.wpLab{margin:12px 4px 4px;font-weight:900}
+.wpField{border:4px solid #D6E2EC;border-radius:16px;padding:8px 14px;min-height:60px;font-size:1.8rem;font-weight:900;text-align:left;background:#fff;display:flex;align-items:center;word-break:break-all}
+.wpField.on{border-color:var(--sky);box-shadow:0 0 0 5px rgba(91,192,235,.25)}.wpField .ph{color:#9AA9B5;font-size:1rem;font-weight:700}
+.wpField .un{margin-left:8px;color:var(--org)}
+.wpUnits{display:flex;flex-wrap:wrap;gap:8px}.wpUnits button{min-width:66px;padding:12px 10px;border-radius:14px;background:#fff;box-shadow:0 4px 0 #CFD9E2;font-weight:900;font-size:1.2rem}.wpUnits button.on{background:var(--sky);color:#fff;box-shadow:0 4px 0 #3A9CC7}
+.wpPad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 4px}.wpPad button{height:64px;border-radius:18px;background:#fff;box-shadow:0 5px 0 #CFD9E2;font-size:1.7rem;font-weight:900}
+.wpPad button.op{background:#FFF3C4}.wpPad button.del{font-size:.95rem;background:#FFE3E3}.wpPad button.dim{opacity:.35}.wpPad button:active{box-shadow:0 1px 0 #CFD9E2}
+.btn:disabled{opacity:.5}
+.wpMark{font-size:2.6rem;font-weight:900;margin-bottom:6px}.wpRows .r{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:2px dashed #E1E8EE;font-weight:800;font-size:1.15rem}.wpRows .r:last-child{border:0}
+.wpRows .r b{font-size:1.25rem}.wpRows .ok{color:#1B8F6A}.wpRows .ng{color:#C62828}.wpRows .hint{display:block;background:#FFF3C4;border-radius:14px;padding:10px;font-weight:800}
 </style></head>
 <body><div id="app">
 <canvas id="fx"></canvas><div id="toast"></div>
@@ -149,6 +161,7 @@ h1{margin:0;font-size:1.5rem;letter-spacing:.04em}.sub{margin:2px 0 0;font-size:
   <div class="chipR"><span class="sub">九九を ひたすら とっくん！</span><span class="coin">🪙 <span id="coin">0</span></span></div>
   <div class="card" style="margin-top:10px"><div class="lv"><span id="lvT">Lv.1</span><span id="expT">0 / 20</span></div><div class="bar"><div id="expB"></div></div></div>
   <button class="newsBtn" id="newsHome" style="display:none" onclick="openNews()"></button><button class="kmBtn" id="kmHome" style="display:none" onclick="openKimari()"></button><div class="special" id="spHome" style="margin:12px 0 0"></div><button class="start" id="startBtn" onclick="show('dan')">きょうの しゅぎょうを はじめる<small id="startSub"></small></button>
+  <!--WP-BEGIN--><button class="wpBtn" onclick="startWP()">📝 ぶんしょうもんだいにチャレンジ！</button><!--WP-END-->
   <div class="card" id="qpanel" style="margin-top:0"></div>
   <div class="two"><button style="background:var(--mint)" onclick="openShop()">🛍️ ショップ</button><button style="background:var(--sky)" onclick="openRoom()">🏠 じぶんのへや</button></div>
   
@@ -175,6 +188,23 @@ h1{margin:0;font-size:1.5rem;letter-spacing:.04em}.sub{margin:2px 0 0;font-size:
 <section id="kimari" class="screen"><div class="top"><button class="back" onclick="kmQuit()">◀ やめる</button><div class="dots" id="kmDots"></div></div>
   <div class="card q"><div class="kana" id="kmRule" style="font-size:1.05rem;line-height:1.5"></div><div class="kmEq" id="kmEq"></div><div class="kana" id="kmFb" style="min-height:1.8em;color:var(--org)"></div></div>
   <div class="pad" id="kmPad"></div></section>
+<!--WP-BEGIN-->
+<section id="wpq" class="screen"><div class="top"><button class="back" onclick="wpQuit()">◀ やめる</button><div class="dots" id="wpDots"></div><div class="chip" id="wpNo"></div></div>
+  <div class="card" style="margin-top:12px"><div class="wpText" id="wpText"></div></div>
+  <div class="wpLab">しき</div><div class="wpField" id="wpE" onclick="wpFocus('e')"></div>
+  <div class="wpLab">こたえ</div><div class="wpField" id="wpA" onclick="wpFocus('a')"></div>
+  <div class="wpLab">たんい</div><div class="wpUnits" id="wpUnits"></div>
+  <div class="wpPad" id="wpPad"></div>
+  <button class="btn" id="wpGo" onclick="wpCheck()">こたえを かくにん</button><p class="tip" id="wpMsg" style="font-weight:800;color:#C62828;min-height:1.3em"></p></section>
+<section id="wpj" class="screen"><div class="card" style="margin-top:12px;text-align:center"><div class="wpMark" id="wjMark"></div><div class="wpText" id="wjText" style="font-size:1.15rem"></div></div>
+  <div class="card" style="margin-top:12px"><div class="wpRows" id="wjRows"></div></div>
+  <div class="coin" id="wjCoin" style="display:block;text-align:center;margin-top:12px"></div>
+  <button class="btn" id="wjNext" onclick="wpNext()">つぎへ</button></section>
+<section id="wpend" class="screen"><div class="card res"><div class="chest">📝</div><h1>けっか</h1><div class="big" id="weScore"></div>
+  <p id="weMsg" style="font-weight:800;color:var(--org);min-height:1.4em"></p>
+  <div class="coin" id="weGet" style="display:inline-block"></div><br><div class="coin" id="weNow" style="display:inline-block;margin-top:8px"></div>
+  <button class="btn" onclick="startWP()">もういちど チャレンジ</button><button class="btn alt" onclick="goHome()">ホームに もどる</button></div></section>
+<!--WP-END-->
 <section id="listen" class="screen"><div class="top"><button class="back" onclick="quit()">◀ もどる</button></div>
   <div class="card q" onclick="lflip()"><div class="kana" id="lk"></div><div class="eq" id="lq"></div><div class="eq" id="la" style="color:var(--mint)"></div><p class="sub">タップで こたえ ／ 🔊で きく</p></div>
   <div class="two"><button style="background:var(--sky)" onclick="lnext(-1)">◀ まえ</button><button style="background:var(--org)" onclick="lnext(1)">つぎ ▶</button></div>
@@ -437,6 +467,87 @@ function kmFinish(){fin=true;kmDay();const K=S.kimari,perfect=kmiss==0,msgs=[];l
   $('rrec').textContent=(perfect?'✨ ノーミス！ ':'')+msgs.join(' ／ ')+(kmode==3?kmNext():'');
   show('result');$('again').style.display=kmode==3&&K.n<KMMAX?'':'none';$('again').textContent='もういちど';$('again').onclick=()=>startKm(3);
   sWIN();burst(40,innerWidth/2,innerHeight*.3,['🪙','⭐','✨','🎉']);if(lvUp)setTimeout(()=>{toast('レベルアップ！ Lv.'+S.level+newForm());sUP();burst(30)},1400)}
+/*WP-BEGIN*/
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const WPT={
+1:[(a,b)=>({t:`1ふくろに あめが ${a}こ はいっています。${b}ふくろでは なんこですか。`,u:'こ'}),
+   (a,b)=>({t:`1はこに クッキーが ${a}こ はいっています。${b}はこでは なんこですか。`,u:'こ'}),
+   (a,b)=>({t:`1さらに みかんが ${a}こ あります。${b}さらでは なんこですか。`,u:'こ'}),
+   (a,b)=>({t:`1だいに ひとが ${a}にん のれます。${b}だいでは なんにん のれますか。`,u:'にん'}),
+   (a,b)=>({t:`1だなに ほんが ${a}さつ あります。${b}だなでは なんさつですか。`,u:'さつ'}),
+   (a,b)=>({t:`1ふくろに りんごが ${a}こ はいっています。${b}ふくろでは なんこですか。`,u:'こ'})],
+2:[(a,b)=>({t:`こどもが ${b}にん います。1にんに えんぴつを ${a}ほん ずつ くばると、えんぴつは なんぼん ひつようですか。`,u:'ほん'}),
+   (a,b)=>({t:`${b}にんに、あめを ${a}こ ずつ くばります。あめは なんこ ひつようですか。`,u:'こ'}),
+   (a,b)=>({t:`${b}にんが、1にん ${a}まい ずつ カードを もらいます。カードは ぜんぶで なんまい ひつようですか。`,u:'まい'}),
+   (a,b)=>({t:`${b}つの はこに、1はこ ${a}こ ずつ ボールを いれます。ボールは なんこ ひつようですか。`,u:'こ'}),
+   (a,b)=>({t:`こどもが ${b}にん います。1にんに シールを ${a}まい ずつ あげます。シールは なんまい ひつようですか。`,u:'まい'})],
+3:[(a,b)=>({t:`あかい リボンは ${a}cmです。あおい リボンは あかい リボンの ${b}ばいです。あおい リボンは なんcmですか。`,u:'cm'}),
+   (a,b)=>({t:`あかい はなは ${a}ほんです。しろい はなは あかい はなの ${b}ばい あります。しろい はなは なんぼんですか。`,u:'ほん'}),
+   (a,b)=>({t:`おにいさんの カードは ${a}まいです。おとうとの カードは おにいさんの ${b}ばいです。おとうとの カードは なんまいですか。`,u:'まい'}),
+   (a,b)=>({t:`ちいさい リボンは ${a}cmです。おおきい リボンは その ${b}ばいです。おおきい リボンは なんcmですか。`,u:'cm'}),
+   (a,b)=>({t:`あかい ボールは ${a}こ あります。あおい ボールは あかい ボールの ${b}ばい あります。あおい ボールは なんこですか。`,u:'こ'})],
+4:[(a,b,c)=>({t:`1だいに ${a}にん のれる くるまが あります。くるまは ${b}だい あります。ひろばには ベンチが ${c}こ あります。ぜんぶで なんにん のれますか。`,u:'にん'}),
+   (a,b,c)=>({t:`1はこに クッキーが ${a}こ はいっています。はこが ${b}こ あります。おみせには てんいんが ${c}にん います。クッキーは ぜんぶで なんこですか。`,u:'こ'}),
+   (a,b,c)=>({t:`1にんに シールを ${a}まい ずつ くばります。こどもは ${b}にんです。せんせいは ${c}にん います。シールは なんまい ひつようですか。`,u:'まい'}),
+   (a,b,c)=>({t:`1ふくろに あめが ${a}こ はいっています。ふくろが ${b}ふくろ あります。きょうしつには つくえが ${c}こ あります。あめは ぜんぶで なんこですか。`,u:'こ'})],
+5:[(a,b)=>({t:`あかい はなが ${a}ほん、しろい はなが ${b}ほん あります。はなは ぜんぶで なんぼんですか。`,u:'ほん'}),
+   (a,b)=>({t:`りんごが ${a}こ、みかんが ${b}こ あります。くだものは ぜんぶで なんこですか。`,u:'こ'}),
+   (a,b)=>({t:`おとこのこが ${a}にん、おんなのこが ${b}にん います。ぜんぶで なんにん いますか。`,u:'にん'}),
+   (a,b)=>({t:`あかい ボールが ${a}こ、あおい ボールが ${b}こ あります。ボールは ぜんぶで なんこですか。`,u:'こ'}),
+   (a,b)=>({t:`ほんが ${a}さつ、ざっしが ${b}さつ あります。ぜんぶで なんさつですか。`,u:'さつ'}),
+   (a,b)=>({t:`いぬが ${a}ひき、ねこが ${b}ひき います。どうぶつは ぜんぶで なんびきですか。`,u:'ひき'})]};
+const WPR={1:[2,6,2,6],2:[2,5,3,6],3:[2,6,2,5],4:[2,5,2,5],5:[2,9,2,9]};
+const WPUNITS=['こ','ほん','まい','にん','ひき','さつ','だい','cm','なし'];
+const WPHINT={1:'1つぶんの かずと、いくつぶんの かずを みつけて、1つぶん × いくつぶん の しきに しよう。',2:'1にんぶん（1つぶん）の かずが さきだよ。 1つぶん × いくつぶん の しきに しよう。',3:'もとの かずに、ばいの かずを かけるよ。',4:'いらない かずが まざっているよ。つかう かずだけ えらぼう。',5:'あわせる ときは たしざんだよ。なんでも かけざんに しないでね。'};
+const wpLast={};
+function wpGen(type){const T=WPT[type],R=WPR[type];let k;do{k=ri(0,T.length-1)}while(T.length>1&&k===wpLast[type+'k']);wpLast[type+'k']=k;
+  let a,b,n=0;do{a=ri(R[0],R[1]);b=ri(R[2],R[3]);n++}while(n<20&&wpLast[type+'n']===a+','+b);wpLast[type+'n']=a+','+b;
+  let c=ri(1,6);if(type==4)while(c==a||c==b)c=ri(1,6);
+  const o=T[k](a,b,c);return{type,text:o.t,unit:o.u,a,b,op:type==5?'+':'×',ans:type==5?a+b:a*b}}
+let wpQ=[],wpI=0,wpOKn=0,wpEarn=0,wpF='e',wpE='',wpA='',wpU=null,wpDone=false;
+$('wpPad').innerHTML=['7','8','9','×','4','5','6','＋','1','2','3','−','0','＝','1もじけす','ぜんぶけす'].map(k=>{const cls=/^[0-9]$/.test(k)?'':['×','＋','−','＝'].includes(k)?'op':'del';return `<button class="${cls}" data-k="${k}" onclick="wpPress('${k}')">${k}</button>`}).join('');
+$('wpUnits').innerHTML=WPUNITS.map(u=>`<button data-u="${u}" onclick="wpUnit('${u}')">${u}</button>`).join('');
+function startWP(){gen++;fin=false;busy=false;mode='wp';wpQ=shuf([1,2,3,4,5]).map(wpGen);wpI=0;wpOKn=0;wpEarn=0;show('wpq');wpLoad()}
+function wpQuit(){gen++;fin=true;goHome()}
+function wpLoad(){wpE='';wpA='';wpU=null;wpF='e';wpDone=false;$('wpMsg').textContent='';
+  $('wpNo').textContent='もんだい '+(wpI+1)+'/5';$('wpDots').innerHTML=wpQ.map((_,i)=>`<i class="${i<wpI?'d':i==wpI?'c':''}"></i>`).join('');
+  $('wpText').textContent=wpQ[wpI].text;wpDraw()}
+function wpDraw(){const e=$('wpE'),a=$('wpA');e.className='wpField'+(wpF=='e'?' on':'');a.className='wpField'+(wpF=='a'?' on':'');
+  e.innerHTML=wpE?wpE.replace(/</g,'&lt;'):'<span class="ph">ここに しきを かくよ（れい 3×4＝12）</span>';
+  a.innerHTML=(wpA?wpA:'<span class="ph">ここに こたえを かくよ</span>')+(wpU&&wpU!=='なし'&&wpA?`<span class="un">${wpU}</span>`:'');
+  document.querySelectorAll('#wpUnits button').forEach(b=>b.className=b.dataset.u===wpU?'on':'');
+  document.querySelectorAll('#wpPad button').forEach(b=>{const k=b.dataset.k;b.classList.toggle('dim',wpF=='a'&&['×','＋','−','＝'].includes(k))})}
+function wpFocus(f){if(wpDone)return;wpF=f;wpDraw()}
+function wpUnit(u){if(wpDone)return;wpU=u;$('wpMsg').textContent='';wpDraw()}
+function wpPress(k){if(wpDone)return;if(k=='1もじけす'){if(wpF=='e')wpE=wpE.slice(0,-1);else wpA=wpA.slice(0,-1)}
+  else if(k=='ぜんぶけす'){if(wpF=='e')wpE='';else wpA=''}
+  else if(wpF=='e'){if(wpE.length<16)wpE+=k}else if(/^[0-9]$/.test(k)&&wpA.length<3)wpA+=k;
+  $('wpMsg').textContent='';wpDraw()}
+document.addEventListener('keydown',ev=>{if(!$('wpq').classList.contains('on')||ev.ctrlKey||ev.metaKey||ev.altKey)return;const k=ev.key;let c=null;
+  if(/^[0-9]$/.test(k))c=k;else if(k=='*'||k=='x'||k=='X'||k=='×')c='×';else if(k=='+'||k=='＋')c='＋';else if(k=='-'||k=='−'||k=='ー')c='−';else if(k=='='||k=='＝')c='＝';
+  if(c){wpPress(c);ev.preventDefault();return}
+  if(k=='Backspace'){wpPress('1もじけす');ev.preventDefault()}else if(k=='Tab'){wpFocus(wpF=='e'?'a':'e');ev.preventDefault()}else if(k=='Enter'){wpCheck();ev.preventDefault()}});
+const wpNorm=s=>s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[xX*＊✕]/g,'×').replace(/[＋]/g,'+').replace(/[−－‐ー]/g,'-').replace(/[＝]/g,'=').replace(/\s/g,'');
+function wpCheck(){if(wpDone)return;if(!wpE||!wpA||wpU===null){$('wpMsg').textContent=!wpE?'しきを かいてね':!wpA?'こたえを かいてね':'たんいを えらんでね';return}
+  wpDone=true;$('wpGo').disabled=true;const q=wpQ[wpI],s=wpNorm(wpE),parts=s.split('=');let eqOK=true;
+  if(parts.length>1&&(parts.length>2||parts[1]!==String(q.ans)))eqOK=false;
+  const canon=q.op=='×'?[q.a+'×'+q.b]:[q.a+'+'+q.b,q.b+'+'+q.a];
+  const fOK=canon.includes(parts[0])&&eqOK,aOK=+wpA===q.ans,uOK=wpU===q.unit,ok=fOK&&aOK&&uOK;
+  if(ok){wpOKn++;wpEarn+=10;S.coins+=10;save();sOK();burst(12)}else sNG();
+  const sym=q.op=='×'?'×':'＋',ul=u=>u=='なし'?'':u,mk=b=>b?'<span class="ok">○</span>':'<span class="ng">×</span>';
+  $('wjMark').innerHTML=ok?'<span style="color:#1B8F6A">⭕ せいかい！</span>':'<span style="color:#C62828">❌ ざんねん…</span>';
+  $('wjText').textContent=q.text;
+  $('wjRows').innerHTML=`<div class="r"><span>あなたの しき</span><b>${wpE.replace(/</g,'&lt;')} ${mk(fOK)}</b></div>`+
+    `<div class="r"><span>あなたの こたえ</span><b>${wpA}${ul(wpU)} ${mk(aOK&&uOK)}</b></div>`+
+    (ok?'':`<div class="r"><span>ただしい しき</span><b class="ok">${q.a}${sym}${q.b}＝${q.ans}</b></div><div class="r"><span>ただしい こたえ</span><b class="ok">${q.ans}${q.unit}</b></div>`+
+      `<div class="r"><span class="hint">${!fOK?(q.op=='×'&&canon[0]!==parts[0]&&parts[0]===q.b+'×'+q.a?'かけられる かずと かける かずの じゅんばんが ちがうよ。':q.type==5&&parts[0].includes('×')?'これは たしざんの もんだいだよ。':'しきが ちがうよ。'):''}${!aOK?' こたえの かずが ちがうよ。':''}${aOK&&!uOK?' たんいが ちがうよ。':''}<br>${WPHINT[q.type]}</span></div>`);
+  $('wjCoin').textContent=ok?'🪙 +10 コイン！':'🪙 +0 コイン';$('wjNext').textContent=wpI>=4?'けっかを みる':'つぎへ';
+  show('wpj')}
+function wpNext(){if(wpI>=4){wpEnd();return}wpI++;$('wpGo').disabled=false;show('wpq');wpLoad()}
+function wpEnd(){$('wpGo').disabled=false;$('weScore').textContent='せいかい '+wpOKn+' / 5';
+  $('weMsg').textContent=wpOKn==5?'ぜんぶ せいかい！ すごいね！':wpOKn>=3?'よく できたね！':'もういちど ちょうせんしよう！';
+  $('weGet').textContent='🪙 もらった コイン '+wpEarn;$('weNow').textContent='🪙 いまの コイン '+S.coins;show('wpend');if(wpOKn>=3){sWIN();burst(30)}}
+/*WP-END*/
 /* 毎日クエスト */
 const pad=n=>String(n).padStart(2,'0');
 function ymd(o){const t=new Date();t.setDate(t.getDate()+o);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())}
